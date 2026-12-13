@@ -1307,7 +1307,7 @@ spanVi.addEventListener('click', function() {
     // Tự động dịch phần chân trang Footer quay lại Tiếng Việt
     if (document.getElementById('footer-brand-text')) document.getElementById('footer-brand-text').textContent = "Liên hệ";
     
-    // 🌟 DÒNG THÊM MỚI: Tự động tráo dòng chữ cập nhật ngày góc đáy phải quay về Tiếng Việt
+    // 🌟 Tự động chuyển dòng chữ cập nhật ngày góc đáy phải quay về Tiếng Việt
     if (document.getElementById('footer-update-text')) {
         document.getElementById('footer-update-text').textContent = "Cập nhật ngày 07.10.2026";
     }
@@ -1318,7 +1318,7 @@ spanVi.addEventListener('click', function() {
 });
 }
 </script>
-<!-- CỤM CHÂN TRANG FOOTER NỀN SÁNG - TỐI GIẢN CHỈ GIỮ LẠI LIÊN HỆ VÀ ICON -->
+<!-- CỤM CHÂN TRANG FOOTER -->
 <footer class="site-footer">
     <!-- Khối Banner Hoa Sen Chìm Đằng Sau (Tự động bốc ảnh logo.png làm mờ) -->
     <div class="footer-lotus-watermark">
@@ -1351,5 +1351,232 @@ spanVi.addEventListener('click', function() {
         <div class="footer-right" id="footer-update-text">Cập nhật ngày 07.10.2026</div>
     </div>
 </footer>
+<!-- TRỢ LÝ AI LOTI -->
+<style>
+  #loti-btn {
+    position: fixed;
+    bottom: 76px;
+    right: 20px;
+    width: 64px;
+    height: 64px;
+    padding: 0;
+    border-radius: 50%;
+    border: 3px solid #d65a7a;
+    background: #fff;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+    cursor: pointer;
+    overflow: hidden;
+    z-index: 9999;
+    transition: transform 0.2s ease;
+  }
+  #loti-btn:hover {
+    transform: scale(1.06);
+  }
+  #loti-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transform: scale(1.22);
+    display: block;
+  }
+  #loti-box {
+    position: fixed;
+    bottom: 152px;
+    right: 20px;
+    width: 340px;
+    max-width: calc(100vw - 32px);
+    height: 460px;
+    max-height: calc(100vh - 176px);
+    background: #fff;
+    border: 1px solid #ead6dc;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 9999;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  #loti-box.open {
+    display: flex;
+  }
+  .loti-header {
+    background: #d65a7a;
+    color: #fff;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .loti-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .loti-title-wrap img {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #fff;
+    object-fit: contain;
+    transform: scale(1.18);
+  }
+  .loti-title {
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 1.2;
+  }
+  .loti-sub {
+    font-size: 12px;
+    opacity: 0.9;
+  }
+  #loti-close {
+    background: none;
+    border: none;
+    color: #fff;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 2px 6px;
+  }
+  #loti-messages {
+    flex: 1;
+    padding: 12px;
+    overflow-y: auto;
+    background: #faf7f8;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .loti-msg {
+    max-width: 85%;
+    padding: 9px 12px;
+    border-radius: 12px;
+    line-height: 1.4;
+    word-wrap: break-word;
+  }
+  .loti-bot {
+    align-self: flex-start;
+    background: #fff;
+    color: #222;
+    border: 1px solid #ead6dc;
+  }
+  .loti-user {
+    align-self: flex-end;
+    background: #d65a7a;
+    color: #fff;
+  }
+  .loti-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .loti-chip {
+    background: #fff;
+    border: 1px solid #d65a7a;
+    color: #b83f5f;
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .loti-form {
+    display: flex;
+    gap: 8px;
+    padding: 10px;
+    border-top: 1px solid #eee;
+    background: #fff;
+  }
+  #loti-input {
+    flex: 1;
+    border: 1px solid #d8d8d8;
+    border-radius: 999px;
+    padding: 8px 12px;
+    font-size: 14px;
+    outline: none;
+  }
+  #loti-send {
+    border: none;
+    background: #d65a7a;
+    color: #fff;
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+</style>
+
+<button id="loti-btn" type="button" aria-label="Mở trợ lý Loti">
+  <img src="loti.png" alt="Loti">
+</button>
+
+<div id="loti-box" aria-hidden="true">
+  <div class="loti-header">
+    <div class="loti-title-wrap">
+      <img src="loti.png" alt="Loti">
+      <div>
+        <div class="loti-title">Loti</div>
+        <div class="loti-sub">Trợ lý tra cứu phụ gia thực phẩm Việt Nam</div>
+      </div>
+    </div>
+    <button id="loti-close" type="button" aria-label="Đóng">&times;</button>
+  </div>
+  <div id="loti-messages">
+    <div class="loti-msg loti-bot">
+      Xin chào! Mình là Loti, trợ lý tra cứu phụ gia thực phẩm. Bạn cần tìm mã INS hay quy định nào?
+    </div>
+    <div class="loti-chips">
+      <button class="loti-chip" type="button">INS 102 là gì?</button>
+      <button class="loti-chip" type="button">Cách đọc giới hạn ML</button>
+    </div>
+  </div>
+  <form class="loti-form" id="loti-form">
+    <input id="loti-input" type="text" placeholder="Hỏi Loti về mã INS..." autocomplete="off">
+    <button id="loti-send" type="submit">Gửi</button>
+  </form>
+</div>
+
+<script>
+  const lotiBtn = document.getElementById('loti-btn');
+  const lotiBox = document.getElementById('loti-box');
+  const lotiClose = document.getElementById('loti-close');
+  const lotiForm = document.getElementById('loti-form');
+  const lotiInput = document.getElementById('loti-input');
+  const lotiMessages = document.getElementById('loti-messages');
+
+  function toggleLoti() {
+    const isOpen = lotiBox.classList.toggle('open');
+    lotiBox.setAttribute('aria-hidden', String(!isOpen));
+  }
+
+  function addLotiMsg(text, sender) {
+    const div = document.createElement('div');
+    div.className = 'loti-msg ' + (sender === 'user' ? 'loti-user' : 'loti-bot');
+    div.textContent = text;
+    lotiMessages.appendChild(div);
+    lotiMessages.scrollTop = lotiMessages.scrollHeight;
+  }
+
+  function sendLotiQuestion(text) {
+    const clean = text.trim();
+    if (!clean) return;
+    addLotiMsg(clean, 'user');
+    lotiInput.value = '';
+    addLotiMsg('Loti đã nhận câu hỏi: "' + clean + '". Bước tiếp theo mình sẽ nối với Gemini API để trả lời tự động.', 'bot');
+  }
+
+  lotiBtn.addEventListener('click', toggleLoti);
+  lotiClose.addEventListener('click', toggleLoti);
+  lotiForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    sendLotiQuestion(lotiInput.value);
+  });
+  document.querySelectorAll('.loti-chip').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      sendLotiQuestion(chip.textContent);
+    });
+  });
+</script>
 </body>
 </html>
