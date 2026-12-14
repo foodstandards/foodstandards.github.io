@@ -1355,7 +1355,7 @@ spanVi.addEventListener('click', function() {
 <style>
   #loti-btn {
     position: fixed;
-    bottom: 130px;
+    bottom: 20px;
     right: 20px;
     width: 88px;
     height: 88px;
@@ -1379,14 +1379,16 @@ spanVi.addEventListener('click', function() {
     transform: scale(1.22);
     display: block;
   }
+  #loti-box, #loti-box * {
+    box-sizing: border-box;
+  }
   #loti-box {
     position: fixed;
-    bottom: 230px;
+    bottom: 118px;
     right: 20px;
     width: 340px;
-    max-width: calc(100vw - 254px);
-    height: 460px;
-    max-height: calc(100vh - 176px);
+    height: 450px;
+    max-height: calc(100dvh - 140px);
     background: #fff;
     border: 1px solid #ead6dc;
     border-radius: 16px;
@@ -1399,6 +1401,22 @@ spanVi.addEventListener('click', function() {
   }
   #loti-box.open {
     display: flex;
+  }
+  @media (max-width: 480px) {
+    #loti-btn {
+      bottom: 16px;
+      right: 16px;
+      width: 72px;
+      height: 72px;
+    }
+    #loti-box {
+      left: 16px;
+      right: 16px;
+      width: auto;
+      bottom: 98px;
+      height: 400px;
+      max-height: calc(100dvh - 120px);
+    }
   }
   .loti-header {
     background: #d65a7a;
