@@ -775,7 +775,7 @@
  // 2. KHAI BÁO BIẾN VÀ LẤY CÁC PHẦN TỬ HTML TỪ GIAO DIỆN
 // =========================================================================
 
-// 🌟 BỔ SUNG DÒNG NÀY: Đảm bảo biến ngôn ngữ luôn sẵn sàng, tránh lỗi làm mất tính năng gợi ý
+// 🌟 Đảm bảo biến ngôn ngữ luôn sẵn sàng, tránh lỗi làm mất tính năng gợi ý
 if (typeof currentLanguage === 'undefined') {
     var currentLanguage = "vi"; 
 }
@@ -1092,7 +1092,7 @@ function mergeTableCells() {
 }
 
     // =========================================================================
-    // 5. HÀM XUẤT FILE EXCEL THÔNG MINH SONG NGỮ: TỰ ĐỘNG DỊCH THEO GIAO DIỆN WEB
+    // 5. HÀM XUẤT FILE EXCEL SONG NGỮ: TỰ ĐỘNG DỊCH THEO GIAO DIỆN WEB
     // =========================================================================
         function exportTableToExcel() {
         const keyword = insInput.value.trim().toLowerCase();
@@ -1268,9 +1268,9 @@ spanEn.addEventListener('click', function() {
     // Tự động dịch phần chân trang Footer sang Tiếng Anh
     if (document.getElementById('footer-brand-text')) document.getElementById('footer-brand-text').textContent = "Contacts";
     
-    // 🌟 DÒNG THÊM MỚI: Tự động tráo dòng chữ cập nhật ngày góc đáy phải sang Tiếng Anh chuyên nghiệp
+    // 🌟 Tự động tráo dòng chữ cập nhật ngày góc đáy phải sang Tiếng Anh chuyên nghiệp
     if (document.getElementById('footer-update-text')) {
-        document.getElementById('footer-update-text').textContent = "Last Updated 07.10.2026";
+        document.getElementById('footer-update-text').textContent = "Last Updated 20.12.2026";
     }
 
     if (resultContainer && resultContainer.innerHTML !== "") {
@@ -1314,7 +1314,7 @@ spanVi.addEventListener('click', function() {
     
     // 🌟 Tự động chuyển dòng chữ cập nhật ngày góc đáy phải quay về Tiếng Việt
     if (document.getElementById('footer-update-text')) {
-        document.getElementById('footer-update-text').textContent = "Cập nhật ngày 07.10.2026";
+        document.getElementById('footer-update-text').textContent = "Cập nhật ngày 20.12.2026";
     }
 
     if (resultContainer && resultContainer.innerHTML !== "") {
@@ -1327,35 +1327,35 @@ spanVi.addEventListener('click', function() {
 </script>
 <!-- CỤM CHÂN TRANG FOOTER -->
 <footer class="site-footer">
-    <!-- Khối Banner Hoa Sen Chìm Đằng Sau (Tự động bốc ảnh logo.png làm mờ) -->
+    <!-- Khối Banner Hoa Sen Chìm Đằng Sau (ảnh logo.png làm mờ) -->
     <div class="footer-lotus-watermark">
         <img src="logo.png" alt="Lotus Watermark" onerror="this.style.display='none'">
     </div>
 
     <div class="footer-container">
-        <!-- Khối bên trái: Chứa chữ Liên hệ và DÀN ICON nằm ngay phía dưới -->
+        <!-- Khối bên trái: Chứa chữ Liên hệ, DÀN ICON và DÒNG CẬP NHẬT NGÀY xếp dọc -->
         <div class="footer-left" style="display: flex; flex-direction: column; gap: 12px; align-items: flex-start;">
             <div class="footer-brand" id="footer-brand-text">Liên hệ</div>
             
             <!-- Dàn icon mạng xã hội nằm gọn gàng bên lề trái -->
             <div class="footer-socials" style="display: flex; gap: 14px; font-size: 18px; margin-top: 4px;">
                 <a href="mailto:vmchau86@gmail.com" aria-label="Gmail" style="display: inline-flex; align-items: center; text-decoration: none;">
-        <img src="gmailicon.png" alt="Gmail" style="width: 20px; height: auto; display: block;" onerror="this.src='https://placehold.co'">
-    </a>
+                    <img src="gmailicon.png" alt="Gmail" style="width: 20px; height: auto; display: block;" onerror="this.src='https://placehold.co'">
+                </a>
                 <a href="https://www.linkedin.com/in/chau-vo-claudia-897153129" target="_blank" aria-label="LinkedIn" style="display: inline-flex; align-items: center; text-decoration: none;">
-        <img src="linkedinicon.png" alt="LinkedIn" style="width: 20px; height: auto; display: block;" onerror="this.src='https://placehold.co'">
-    </a>
+                    <img src="linkedinicon.png" alt="LinkedIn" style="width: 20px; height: auto; display: block;" onerror="this.src='https://placehold.co'">
+                </a>
                 <a href="https://wa.me/84917347586" target="_blank" aria-label="WhatsApp" style="display: inline-flex; align-items: center; text-decoration: none;">
-        <img src="whatsappicon.png" alt="WhatsApp" style="width: 20px; height: auto; display: block;" onerror="this.src='https://placehold.co'">
-    </a>
+                    <img src="whatsappicon.png" alt="WhatsApp" style="width: 20px; height: auto; display: block;" onerror="this.src='https://placehold.co'">
+                </a>
                 <a href="https://zalo.me/84917347586" target="_blank" aria-label="Zalo" style="display: inline-flex; align-items: center; text-decoration: none;">
-        <img src="zaloicon.png" alt="Zalo" style="width: 20px; height: auto; display: block;" onerror="this.src='https://placehold.co'">
-    </a>
+                    <img src="zaloicon.png" alt="Zalo" style="width: 20px; height: auto; display: block;" onerror="this.src='https://placehold.co'">
+                </a>
             </div>
-        </div>
 
-        <!-- Khối bên phải: Đã bỏ trống hoàn toàn để giao diện thông thoáng, thanh lịch -->
-        <div class="footer-right" id="footer-update-text">Cập nhật ngày 07.10.2026</div>
+            <!-- Dòng Cập nhật ngày được chuyển xuống dưới dàn icon và căn trái -->
+            <div id="footer-update-text" style="font-size: 13.5px; color: #6b7280; margin-top: 4px;">Cập nhật ngày 20.12.2026</div>
+        </div>
     </div>
 </footer>
 <!-- TRỢ LÝ AI LOTI (KẾT NỐI DIFY) -->
