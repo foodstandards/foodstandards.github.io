@@ -941,7 +941,7 @@ function performSearch() {
                             <th style="min-width: 110px;">${window.currentLanguage === 'en' ? 'Functional Class' : 'Chức năng'}</th>
                             <th>${window.currentLanguage === 'en' ? 'Food Cat. No.' : 'Mã nhóm thực phẩm'}</th>
                             <th>${window.currentLanguage === 'en' ? 'Food Category' : 'Nhóm thực phẩm'}</th>
-                            <th>ML (mg/kg)</th>
+                            <th>ML</th>
                             <th>${window.currentLanguage === 'en' ? 'Notes' : 'Ghi chú'}</th>
                             <th>${window.currentLanguage === 'en' ? 'Source' : 'Nguồn'}</th>
                         </tr>
@@ -1171,7 +1171,7 @@ function mergeTableCells() {
                     "Functional Class": displayFunc,
                     "Food Cat. No.": displayCatNo,
                     "Food Category": displayCatName,
-                    "ML (mg/kg)": displayMl, 
+                    "ML": displayMl, 
                     "Notes": item.note,
                     "Source": currentSource
                 };
@@ -1183,7 +1183,7 @@ function mergeTableCells() {
                     "Chức năng": displayFunc,
                     "Mã nhóm thực phẩm": displayCatNo,
                     "Nhóm thực phẩm": displayCatName,
-                    "ML (mg/kg)": displayMl,
+                    "ML": displayMl,
                     "Ghi chú": item.note,
                     "Nguồn": currentSource
                 };
