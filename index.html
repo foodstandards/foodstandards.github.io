@@ -755,10 +755,7 @@
                         cat_name_vi: item.cat_name_vi !== undefined ? String(item.cat_name_vi).trim() : "",
                         cat_name_en: item.cat_name_en !== undefined ? String(item.cat_name_en).trim() : "",
                         
-                        // Cặp cột Giải thích ghi chú
-                        note_text_vi: item.note_text_vi !== undefined ? String(item.note_text_vi).trim() : "",
-                        note_text_en: item.note_text_en !== undefined ? String(item.note_text_en).trim() : "",
-                        
+                                               
                         // Cặp cột Nguồn tài liệu
                         source_vi: item.source_vi !== undefined ? String(item.source_vi).trim() : "",
                         source_en: item.source_en !== undefined ? String(item.source_en).trim() : ""
@@ -911,7 +908,6 @@ function performSearch() {
         // Tự động tráo đổi cột dữ liệu _vi và _en dựa trên ngôn ngữ đang chọn
         const displayFunc = window.currentLanguage === "en" ? (item.function_en || item.function_vi) : item.function_vi;
         const displayCatName = window.currentLanguage === "en" ? (item.cat_name_en || item.cat_name_vi) : item.cat_name_vi;
-        const displayNoteText = window.currentLanguage === "en" ? (item.note_text_en || item.note_text_vi) : item.note_text_vi;
         const displaySource = window.currentLanguage === "en" ? (item.source_en || item.source_vi) : item.source_vi;
 
         tableRows += `<tr>
@@ -923,7 +919,6 @@ function performSearch() {
             <td class="col-catName">${displayCatName}</td>
             <td class="ml-highlight col-ml">${item.ml}</td>
             <td>${item.note}</td>
-            <td>${displayNoteText}</td>
             <td><small style="color: #718096;">${displaySource}</small></td>
         </tr>`;
     });
@@ -948,7 +943,6 @@ function performSearch() {
                             <th>${window.currentLanguage === 'en' ? 'Food Category' : 'Nhóm thực phẩm'}</th>
                             <th>ML (mg/kg)</th>
                             <th>${window.currentLanguage === 'en' ? 'Notes' : 'Ghi chú'}</th>
-                            <th>${window.currentLanguage === 'en' ? 'Note Text' : 'Giải thích ghi chú'}</th>
                             <th>${window.currentLanguage === 'en' ? 'Source' : 'Nguồn'}</th>
                         </tr>
                     </thead>
@@ -1136,7 +1130,6 @@ function mergeTableCells() {
             const currentCatNo = item.cat_no;
             const currentCatName = window.currentLanguage === "en" ? (item.cat_name_en || item.cat_name_vi) : item.cat_name_vi;
             const currentMl = item.ml;
-            const currentNoteText = window.currentLanguage === "en" ? (item.note_text_en || item.note_text_vi) : item.note_text_vi;
             const currentSource = window.currentLanguage === "en" ? (item.source_en || item.source_vi) : item.source_vi;
 
             // Bước B: Thiết lập giá trị hiển thị mặc định ban đầu
@@ -1180,7 +1173,6 @@ function mergeTableCells() {
                     "Food Category": displayCatName,
                     "ML (mg/kg)": displayMl, 
                     "Notes": item.note,
-                    "Note Text": currentNoteText,
                     "Source": currentSource
                 };
             } else {
@@ -1193,7 +1185,6 @@ function mergeTableCells() {
                     "Nhóm thực phẩm": displayCatName,
                     "ML (mg/kg)": displayMl,
                     "Ghi chú": item.note,
-                    "Giải thích ghi chú": currentNoteText,
                     "Nguồn": currentSource
                 };
             }
