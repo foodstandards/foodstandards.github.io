@@ -804,6 +804,8 @@
     window.currentLanguage = "vi"; 
     // 1. Khai báo biến dữ liệu tổng (nhận dữ liệu tự động từ file Excel khi tải trang)
     let dataDatabase = [];
+    let notesDatabase = [];
+    let categoriesDatabase = [];
 
     // Tự động tải ngầm và ĐỒNG BỘ ĐIỀN ĐẦY file Excel ngay khi mở trang web
     window.addEventListener('DOMContentLoaded', () => {
@@ -817,24 +819,22 @@
             .then(buffer => {
                 const data = new Uint8Array(buffer);
                 const workbook = XLSX.read(data, { type: 'array' });
+
+                // --- ĐỌC SHEET 1: PHỤ GIA ---
                 const firstSheetName = workbook.SheetNames[0];
                 const worksheet = workbook.Sheets[firstSheetName];
-                
                 var rawData = XLSX.utils.sheet_to_json(worksheet);
                 let lastIns = "", lastVi = "", lastEn = "";
                 
                 dataDatabase = rawData.map(item => {
-                    // Ép kiểu về chuỗi và xóa khoảng trắng thừa ở đuôi
                     let ins = item.ins !== undefined ? String(item.ins).trim() : "";
                     let vi = item.vietnamese_name !== undefined ? String(item.vietnamese_name).trim() : "";
                     let en = item.english_name !== undefined ? String(item.english_name).trim() : "";
 
-                    // CHỈ điền tràn đối với Mã INS và Tên phụ gia để phục vụ việc gom nhóm gộp dòng.
                     if (ins !== "") lastIns = ins; else ins = lastIns;
                     if (vi !== "") lastVi = vi; else vi = lastVi;
                     if (en !== "") lastEn = en; else en = lastEn;
 
-                    // Đọc chính xác theo các tên cột
                     return {
                         ins: ins,
                         vietnamese_name: vi,
@@ -842,22 +842,48 @@
                         cat_no: item.cat_no !== undefined ? String(item.cat_no).trim() : "",
                         ml: item.ml !== undefined ? String(item.ml).trim() : "",
                         note: item.note !== undefined ? String(item.note).trim() : "",
-                        
-                        // Cặp cột Chức năng
                         function_vi: item.function_vi !== undefined ? String(item.function_vi).trim() : "",
                         function_en: item.function_en !== undefined ? String(item.function_en).trim() : "",
-                        
-                        // Cặp cột Nhóm thực phẩm
                         cat_name_vi: item.cat_name_vi !== undefined ? String(item.cat_name_vi).trim() : "",
                         cat_name_en: item.cat_name_en !== undefined ? String(item.cat_name_en).trim() : "",
-                        
-                                               
-                        // Cặp cột Nguồn tài liệu
                         source_vi: item.source_vi !== undefined ? String(item.source_vi).trim() : "",
                         source_en: item.source_en !== undefined ? String(item.source_en).trim() : ""
                     };
                 });
-                console.log("Đã nạp dữ liệu Excel thành công! Tổng số dòng:", dataDatabase.length);
+                console.log("Đã nạp dữ liệu Phụ gia (Sheet 1):", dataDatabase.length);
+
+                // --- ĐỌC SHEET 2: GHI CHÚ ---
+                if (workbook.SheetNames.length > 1) {
+                    const sheet2 = workbook.Sheets[workbook.SheetNames[1]];
+                    const rawNotes = XLSX.utils.sheet_to_json(sheet2);
+
+                    notesDatabase = rawNotes.map(item => ({
+                        note_code: item["Notes"] !== undefined ? String(item["Notes"]).trim() : "",
+                        note_en: item["Note text"] !== undefined ? String(item["Note text"]).trim() : "",
+                        note_vi: item["Giải thích ghi chú"] !== undefined ? String(item["Giải thích ghi chú"]).trim() : "",
+                        source: item["Source"] !== undefined ? String(item["Source"]).trim() : ""
+                    })).filter(n => n.note_code !== "");
+
+                    console.log("Đã nạp dữ liệu Ghi chú (Sheet 2):", notesDatabase.length);
+                }
+
+                // --- ĐỌC SHEET 3: NHÓM THỰC PHẨM (Khớp 4 cột trên ảnh của bạn) ---
+                if (workbook.SheetNames.length > 2) {
+                    const sheet3 = workbook.Sheets[workbook.SheetNames[2]];
+                    const rawCats = XLSX.utils.sheet_to_json(sheet3);
+
+                    categoriesDatabase = rawCats.map(item => ({
+                        cat_no: (item["Mã nhóm thực phẩm"] ?? item["Food Cat. No."] ?? item.cat_no ?? "").toString().trim(),
+                        cat_name_vi: (item["Nhóm thực phẩm"] ?? item.cat_name_vi ?? "").toString().trim(),
+                        cat_name_en: (item["Food Category"] ?? item.cat_name_en ?? "").toString().trim(),
+                        desc_vi: (item["Mô tả"] ?? item.desc_vi ?? "").toString().trim(),
+                        desc_en: (item["Description"] ?? item.desc_en ?? "").toString().trim(),
+                        source_vi: (item["Nguồn"] ?? item["Source"] ?? item.source_vi ?? "").toString().trim(),
+                        source_en: (item["Source"] ?? item["Nguồn"] ?? item.source_en ?? "").toString().trim()
+                    })).filter(c => c.cat_no !== "" || c.cat_name_vi !== "" || c.cat_name_en !== "");
+
+                    console.log("Đã nạp dữ liệu Nhóm thực phẩm (Sheet 3):", categoriesDatabase.length);
+                }
             })
             .catch(error => {
                 console.error("Lỗi khi kết nối dữ liệu file Excel:", error);
@@ -939,23 +965,24 @@ if (insInput && suggestionsBox) {
                 }
             });
         } 
-        // THẺ 3: NHÓM THỰC PHẨM (Food categories) - Đọc trực tiếp từ dataDatabase hiện có
-        else if (mode === 'category') {
-            dataDatabase.forEach(item => {
+        // THẺ 3: NHÓM THỰC PHẨM (Food categories) - Đọc từ Sheet 3
+        else if (mode === 'category' && typeof categoriesDatabase !== 'undefined') {
+            categoriesDatabase.forEach(item => {
                 const catNo = item.cat_no ? String(item.cat_no).trim() : "";
                 const catVi = item.cat_name_vi ? String(item.cat_name_vi).trim() : "";
                 const catEn = item.cat_name_en ? String(item.cat_name_en).trim() : "";
 
-                if (!catNo) return;
+                if (!catNo && !catVi && !catEn) return;
 
                 if (catNo.toLowerCase().startsWith(query) || 
                     catVi.toLowerCase().includes(query) || 
                     catEn.toLowerCase().includes(query)) {
                     
-                    if (!seenKeys.has(catNo)) {
-                        seenKeys.add(catNo);
-                        const displayCat = isEn ? (catEn || catVi) : catVi;
-                        uniqueSuggestions.push({ code: catNo, name: displayCat, fillValue: catNo });
+                    const key = catNo || (catVi || catEn).toLowerCase();
+                    if (!seenKeys.has(key)) {
+                        seenKeys.add(key);
+                        const displayCat = isEn ? (catEn || catVi) : (catVi || catEn);
+                        uniqueSuggestions.push({ code: catNo, name: displayCat, fillValue: catNo || displayCat });
                     }
                 }
             });
@@ -992,29 +1019,76 @@ if (insInput && suggestionsBox) {
     });
 }
     
-// =========================================================================
-// 3. HÀM XỬ LÝ TÌM KIẾM VÀ TẠO BẢNG KẾT QUẢ ĐỒNG BỘ SONG NGỮ DỮ LIỆU EXCEL
-// =========================================================================
-function performSearch() {
-    if (!insInput || !resultContainer) {
-        console.error("Lỗi: Không tìm thấy ô nhập liệu hoặc khung chứa kết quả!");
+// =====================================================================
+    // CHẾ ĐỘ 3: TRA CỨU NHÓM THỰC PHẨM (4 CỘT TỪ SHEET 3)
+    // =====================================================================
+    if (mode === 'category') {
+        const filteredCats = (typeof categoriesDatabase !== 'undefined' ? categoriesDatabase : []).filter(item => {
+            const catNoStr = item.cat_no ? String(item.cat_no).toLowerCase() : "";
+            const catViStr = item.cat_name_vi ? String(item.cat_name_vi).toLowerCase() : "";
+            const catEnStr = item.cat_name_en ? String(item.cat_name_en).toLowerCase() : "";
+            const descViStr = item.desc_vi ? String(item.desc_vi).toLowerCase() : "";
+            const descEnStr = item.desc_en ? String(item.desc_en).toLowerCase() : "";
+
+            return catNoStr.startsWith(keyword) || 
+                   catViStr.includes(keyword) || 
+                   catEnStr.includes(keyword) ||
+                   descViStr.includes(keyword) ||
+                   descEnStr.includes(keyword);
+        });
+
+        if (filteredCats.length === 0) {
+            const noCatMsg = isEn ? 
+                "💬 No matching food categories found." : 
+                "💬 Không tìm thấy nhóm thực phẩm phù hợp.";
+            resultContainer.innerHTML = `<div class="message-error" style="color: #8B0032; font-size: 20px; font-weight: bold; margin-top: 40px; text-align: center;">${noCatMsg}</div>`;
+            return;
+        }
+
+        // Sắp xếp tự nhiên theo mã nhóm (01.0, 01.1, 01.1.2...)
+        filteredCats.sort((a, b) => a.cat_no.localeCompare(b.cat_no, undefined, { numeric: true, sensitivity: 'base' }));
+
+        let catRows = "";
+        filteredCats.forEach(item => {
+            const displayCatName = isEn ? (item.cat_name_en || item.cat_name_vi) : (item.cat_name_vi || item.cat_name_en);
+            const displayDesc = isEn ? (item.desc_en || item.desc_vi) : (item.desc_vi || item.desc_en);
+            const displaySource = isEn ? (item.source_en || item.source_vi) : (item.source_vi || item.source_en);
+
+            catRows += `<tr>
+                <td style="width: 140px;"><b>${item.cat_no}</b></td>
+                <td style="width: 240px;">${displayCatName}</td>
+                <td>${displayDesc}</td>
+                <td style="width: 210px;"><small style="color: #718096;">${displaySource}</small></td>
+            </tr>`;
+        });
+
+        resultContainer.innerHTML = `
+            <div class="results-wrapper">
+                <h2 class="results-title">${isEn ? 'Results' : 'Kết quả'}</h2>
+                <p class="showing-text" style="margin-top: 10px;">${isEn ? `${filteredCats.length} food categor${filteredCats.length > 1 ? 'ies' : 'y'} found.` : `Có ${filteredCats.length} nhóm thực phẩm được tìm thấy.`}</p>
+                <div class="table-responsive">
+                    <table class="result-table" style="min-width: 820px;">
+                        <thead>
+                            <tr>
+                                <th style="width: 140px;">${isEn ? 'Food Cat. No.' : 'Mã nhóm thực phẩm'}</th>
+                                <th style="width: 240px;">${isEn ? 'Food Category' : 'Nhóm thực phẩm'}</th>
+                                <th>${isEn ? 'Description' : 'Mô tả'}</th>
+                                <th style="width: 210px;">${isEn ? 'Source' : 'Nguồn'}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${catRows}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        `;
         return;
     }
-    // Tự động đóng hộp gợi ý khi bấm tìm kiếm
-    if (suggestionsBox) suggestionsBox.style.display = "none";
 
-    const keyword = insInput.value.trim().toLowerCase();
-    
-    // KIỂM TRA TRỐNG: Hiện câu thông báo lỗi chuẩn theo tiếng Anh  
-    if (keyword === "") {
-        const errorMsg = window.currentLanguage === 'en' ? 
-            "💬 Please fill in the INS number or additive name into the search box." : 
-            "💬 Vui lòng nhập số INS hoặc tên phụ gia vào ô tìm kiếm.";
-
-        resultContainer.innerHTML = `<div class="message-error" style="color: #8B0032; font-size: 20px; font-weight: bold; margin-top: 40px; text-align: center;">${errorMsg}</div>`;
-        return;
-    }
-    
+ // =====================================================================
+    // CHẾ ĐỘ 1: TRA CỨU PHỤ GIA (MẶC ĐỊNH - TỪ SHEET 1)
+    // =====================================================================
     const filteredResults = dataDatabase.filter(item => {
         const insStr = item.ins ? String(item.ins).toLowerCase() : "";
         const viNameStr = item.vietnamese_name ? String(item.vietnamese_name).toLowerCase() : "";
@@ -1025,10 +1099,9 @@ function performSearch() {
                enNameStr.startsWith(keyword);
     });
     
-    // KIỂM TRA RỖNG: Hiện thông báo "No results found."
     if (filteredResults.length === 0) {
-        const noResultMsg = window.currentLanguage === 'en' ? 
-            "💬 No results found. Additive database is in uploading process." : 
+        const noResultMsg = isEn ? 
+            "💬 No results found. Additive database is in updating process." : 
             "💬 Không tìm thấy kết quả phù hợp. Dữ liệu phụ gia đang trong quá trình cập nhật.";
 
         resultContainer.innerHTML = `<div class="message-error" style="color: #8B0032; font-size: 20px; font-weight: bold; margin-top: 40px; text-align: center;">${noResultMsg}</div>`;
@@ -1037,10 +1110,45 @@ function performSearch() {
     
     let tableRows = "";
     filteredResults.forEach(item => {
-        // Tự động tráo đổi cột dữ liệu _vi và _en dựa trên ngôn ngữ đang chọn
-        const displayFunc = window.currentLanguage === "en" ? (item.function_en || item.function_vi) : item.function_vi;
-        const displayCatName = window.currentLanguage === "en" ? (item.cat_name_en || item.cat_name_vi) : item.cat_name_vi;
-        const displaySource = window.currentLanguage === "en" ? (item.source_en || item.source_vi) : item.source_vi;
+        const displayFunc = isEn ? (item.function_en || item.function_vi) : item.function_vi;
+        const displayCatName = isEn ? (item.cat_name_en || item.cat_name_vi) : item.cat_name_vi;
+        const displaySource = isEn ? (item.source_en || item.source_vi) : item.source_vi;
+
+        tableRows += `<tr>
+            <td class="col-ins"><b>${item.ins}</b></td>
+            <td class="col-viName">${item.vietnamese_name}</td>
+            <td class="col-enName">${item.english_name}</td>
+            <td class="col-func">${displayFunc}</td>
+            <td class="col-catNo">${item.cat_no}</td>
+            <td class="col-catName">${displayCatName}</td>
+
+// =====================================================================
+    // CHẾ ĐỘ 1: TRA CỨU PHỤ GIA (MẶC ĐỊNH - TỪ SHEET 1)
+    // =====================================================================
+    const filteredResults = dataDatabase.filter(item => {
+        const insStr = item.ins ? String(item.ins).toLowerCase() : "";
+        const viNameStr = item.vietnamese_name ? String(item.vietnamese_name).toLowerCase() : "";
+        const enNameStr = item.english_name ? String(item.english_name).toLowerCase() : "";
+        
+        return insStr.startsWith(keyword) || 
+               viNameStr.startsWith(keyword) || 
+               enNameStr.startsWith(keyword);
+    });
+    
+    if (filteredResults.length === 0) {
+        const noResultMsg = isEn ? 
+            "💬 No results found. Additive database is in updating process." : 
+            "💬 Không tìm thấy kết quả phù hợp. Dữ liệu phụ gia đang trong quá trình cập nhật.";
+
+        resultContainer.innerHTML = `<div class="message-error" style="color: #8B0032; font-size: 20px; font-weight: bold; margin-top: 40px; text-align: center;">${noResultMsg}</div>`;
+        return;
+    }
+    
+    let tableRows = "";
+    filteredResults.forEach(item => {
+        const displayFunc = isEn ? (item.function_en || item.function_vi) : item.function_vi;
+        const displayCatName = isEn ? (item.cat_name_en || item.cat_name_vi) : item.cat_name_vi;
+        const displaySource = isEn ? (item.source_en || item.source_vi) : item.source_vi;
 
         tableRows += `<tr>
             <td class="col-ins"><b>${item.ins}</b></td>
@@ -1055,27 +1163,25 @@ function performSearch() {
         </tr>`;
     });
 
-    // Dòng lệnh tính toán số phụ gia duy nhất sau khi gộp
     const uniqueAdditivesCount = new Set(filteredResults.map(item => String(item.ins).trim().toLowerCase())).size;
     
-    // Đổ toàn bộ giao diện mới vào vùng chứa 
     resultContainer.innerHTML = `
         <div class="results-wrapper">
-            <h2 class="results-title">${window.currentLanguage === 'en' ? 'Results' : 'Kết quả'}</h2>
-            <p class="showing-text" style="margin-top: 10px;">${window.currentLanguage === 'en' ? `${uniqueAdditivesCount} found.` : `Có ${uniqueAdditivesCount} phụ gia được tìm thấy.`}</p>
+            <h2 class="results-title">${isEn ? 'Results' : 'Kết quả'}</h2>
+            <p class="showing-text" style="margin-top: 10px;">${isEn ? `${uniqueAdditivesCount} found.` : `Có ${uniqueAdditivesCount} phụ gia được tìm thấy.`}</p>
             <div class="table-responsive">
                 <table class="result-table">
                     <thead>
                         <tr>
                             <th>INS</th>
-                            <th style="min-width: 140px;">${window.currentLanguage === 'en' ? 'Additive Name<br>-Vietnamese' : 'Tên phụ gia<br>-Tiếng Việt'}</th>
-                            <th style="min-width: 140px;">${window.currentLanguage === 'en' ? 'Additive Name<br>-English' : 'Tên phụ gia<br>-Tiếng Anh'}</th>
-                            <th style="min-width: 110px;">${window.currentLanguage === 'en' ? 'Functional Class' : 'Chức năng'}</th>
-                            <th>${window.currentLanguage === 'en' ? 'Food Cat. No.' : 'Mã nhóm thực phẩm'}</th>
-                            <th>${window.currentLanguage === 'en' ? 'Food Category' : 'Nhóm thực phẩm'}</th>
+                            <th style="min-width: 140px;">${isEn ? 'Additive Name<br>-Vietnamese' : 'Tên phụ gia<br>-Tiếng Việt'}</th>
+                            <th style="min-width: 140px;">${isEn ? 'Additive Name<br>-English' : 'Tên phụ gia<br>-Tiếng Anh'}</th>
+                            <th style="min-width: 110px;">${isEn ? 'Functional Class' : 'Chức năng'}</th>
+                            <th>${isEn ? 'Food Cat. No.' : 'Mã nhóm thực phẩm'}</th>
+                            <th>${isEn ? 'Food Category' : 'Nhóm thực phẩm'}</th>
                             <th>ML</th>
-                            <th>${window.currentLanguage === 'en' ? 'Notes' : 'Ghi chú'}</th>
-                            <th>${window.currentLanguage === 'en' ? 'Source' : 'Nguồn'}</th>
+                            <th>${isEn ? 'Notes' : 'Ghi chú'}</th>
+                            <th>${isEn ? 'Source' : 'Nguồn'}</th>
                         </tr>
                     </thead>
                     <tbody id="result-table-body">
@@ -1084,7 +1190,7 @@ function performSearch() {
                 </table>
                 <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px; background: #ffffff; border-top: 1px solid #EDF2F7; font-size: 13px; color: #4A5568; gap: 15px; flex-wrap: wrap;">
                     <div style="display: flex; gap: 10px;">
-                        <button class="btn-export" onclick="exportTableToExcel()">${window.currentLanguage === 'en' ? '📄 Export to Excel' : '📄 Xuất file Excel'}</button>
+                        <button class="btn-export" onclick="exportTableToExcel()">${isEn ? '📄 Export to Excel' : '📄 Xuất file Excel'}</button>
                     </div>
                 </div>
             </div>
@@ -1092,7 +1198,8 @@ function performSearch() {
     `;
 
     mergeTableCells();
-    }
+}
+
 
   // =========================================================================
 // 4. THUẬT TOÁN CHẠY NGẦM TỰ ĐỘNG GỘP Ô TRÙNG NHAU THEO RÀNG BUỘC LOGIC (ĐÃ SỬA)
