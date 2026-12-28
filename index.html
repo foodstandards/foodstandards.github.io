@@ -129,18 +129,76 @@
             margin-top: 24px;
         }
 
+        /* Thanh chuyển đổi 3 chế độ tra cứu kiểu tai hồ sơ */
+        .search-tabs {
+            display: flex;
+            align-items: flex-end;
+            gap: 6px;
+            margin: 0;
+        }
+
+        .tab-btn {
+            border: 1.5px solid #E2E8F0;
+            border-bottom: none;
+            background-color: #EDF2F7;
+            padding: 9px 18px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            color: #4A5568;
+            border-radius: 10px 10px 0 0;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn:hover:not(.active) {
+            	background-color: #FDF2F7;
+    		border-color: #F3D5E2;
+    		color: #CE4A7E;
+        }
+
+        /* Tab đang chọn: nền trắng, đè xuống viền khung dưới để nối liền 1 khối */
+        .tab-btn.active {
+            background-color: #FFFFFF;
+            color: #CE4A7E;
+            padding-bottom: 11px;
+            margin-bottom: -1.5px;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Hàng chứa khung trắng bên trái + nút Tra cứu bên phải */
+        .search-form-group {
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            max-width: 680px;
+        }
+
+        /* Khung thẻ trắng nối liền với tab đang chọn */
+        .search-card {
+            flex: 1;
+            min-width: 0;
+            background-color: #FFFFFF;
+            border: 1.5px solid #E2E8F0;
+            border-radius: 12px;
+            padding: 14px 16px 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+            transition: border-radius 0.15s ease;
+        }
+
+        /* Khi tab đầu tiên (Phụ gia) đang chọn thì góc trên-trái vuông khít với mép tab */
+        .search-tabs:has(.tab-btn:first-child.active) + .search-form-group .search-card {
+            border-top-left-radius: 0;
+        }
+
         /* Chữ chỉ dẫn */
         .search-container p {
             margin-top: 0; 
-            margin-bottom: 10px;
-        }
-
-        /* Flexbox cố định dòng nhập liệu */
-        .search-form-group {
-            display: flex;
-            align-items: center;
-            gap: 10px; 
-            max-width: 540px;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #4A5568;
         }
 
         /* Ô tìm kiếm */
@@ -153,16 +211,14 @@
             color: #1A202C;
             border: 1.5px solid #E2E8F0; 
             border-radius: 8px; 
-            flex: 1; 
-            min-width: 0; 
             outline: none;
-            background-color: #FFFFFF;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+            background-color: #F8FAFC;
             transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
         /* Hiệu ứng Focus */
         .search-box:focus {
+            background-color: #FFFFFF;
             border-color: #CE4A7E; 
             box-shadow: 0 0 0 3px rgba(206, 74, 126, 0.15); 
         }
@@ -171,8 +227,10 @@
             color: #A0AEC0;
         }
         
+        /* Nút Tra cứu nằm ngoài khung trắng, căn thẳng hàng ngang với ô nhập */
         .search-btn {
             height: 46px; 
+            margin-bottom: 16px;
             box-sizing: border-box;
             background: linear-gradient(180deg, #CE4A7E 0%, #B33665 100%); 
             border: none;                   
@@ -205,63 +263,48 @@
             box-shadow: 0 2px 6px rgba(179, 54, 101, 0.15);
         }
 
-        /* Đường phân cách */
+
+
+       /* Đường phân cách */
         hr {
             border: 0; 
             border-top: 1px solid #E2E8F0; 
             margin: 24px 0;
         }
-	/* Thanh chuyển đổi 3 chế độ tra cứu */
-	.search-tabs {
-    		display: inline-flex;
-    		background-color: #EDF2F7;
-    		padding: 4px;
-    		border-radius: 10px;
-   		margin-top: 24px;
-   		margin-bottom: 14px;
-    		gap: 4px;
-		}
 
-	.tab-btn {
- 		border: none;
-    		background: transparent;
-    		padding: 8px 18px;
-    		font-family: inherit;
-    		font-size: 14px;
-    		font-weight: 600;
-    		color: #4A5568;
-    		border-radius: 7px;
-    		cursor: pointer;
-    		transition: all 0.2s ease;
-		}
-
-	.tab-btn:hover {
-    		color: #1A202C;
-		}
-
-	.tab-btn.active {
-    		background-color: #FFFFFF;
-    		color: #CE4A7E;
-    		box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
-		}
-
-        /* ======================== TỰ ĐỘNG THU NHỎ & CÂN ĐỐI TRÊN ĐIỆN THOẠI ======================== */
+	/* ======================== TỰ ĐỘNG THU NHỎ & CÂN ĐỐI TRÊN ĐIỆN THOẠI ======================== */
         @media (max-width: 768px) {
             body {
                 padding: 16px; 
             }
 
             .search-tabs {
-                display: flex;
                 width: 100%;
                 box-sizing: border-box;
+                gap: 4px;
             }
 
             .tab-btn {
                 flex: 1;
-                padding: 8px 4px;
+                padding: 9px 4px;
                 font-size: 13px;
                 white-space: nowrap;
+            }
+
+            /* Khi chọn tab cuối cùng trên điện thoại thì vuông góc trên-phải cho khớp khung */
+            .search-tabs:has(.tab-btn:last-child.active) + .search-form-group .search-card {
+                border-top-right-radius: 0;
+            }
+
+            .search-form-group {
+                flex-direction: column;
+                align-items: stretch;
+                max-width: 100%;
+            }
+
+            .search-btn {
+                margin-bottom: 0;
+                width: 100%;
             }
 
             /* Ép thanh chọn ngôn ngữ và dải số đèn LED căn giữa dọc trên mobile */
@@ -317,10 +360,6 @@
             .database-title .en-text {
                 font-size: 4.5vw;
                 white-space: nowrap;
-            }
-            
-            .search-form-group {
-                max-width: 100%;
             }
         }
 /* Định dạng cho từng dòng gợi ý đổ xuống */
@@ -517,19 +556,25 @@
 	
     <!-- Vùng tìm kiếm (Chứa danh sách gợi ý Autocomplete) -->
 <div class="search-container">
-	<div class="search-tabs">
-    <button type="button" class="tab-btn active" id="tab-btn-additive" onclick="switchTab('additive', this)">Phụ gia</button>
-    <button type="button" class="tab-btn" id="tab-btn-note" onclick="switchTab('note', this)">Ghi chú</button>
-    <button type="button" class="tab-btn" id="tab-btn-category" onclick="switchTab('category', this)">Nhóm thực phẩm</button>
-</div>
-    <p style="margin-top: 0px;" id="search-label">Nhập số INS hoặc tên phụ gia:</p> 
+    <div class="search-tabs">
+        <button type="button" class="tab-btn active" id="tab-btn-additive" onclick="switchTab('additive', this)">Phụ gia</button>
+        <button type="button" class="tab-btn" id="tab-btn-note" onclick="switchTab('note', this)">Ghi chú</button>
+        <button type="button" class="tab-btn" id="tab-btn-category" onclick="switchTab('category', this)">Nhóm thực phẩm</button>
+    </div>
+
     <div class="search-form-group" style="position: relative;">
-        <!-- Khung wrapper bọc quanh input và ul để danh sách đổ xuống chuẩn vị trí -->
-        <div style="position: relative; flex: 1; min-width: 0;">
-            <input type="text" class="search-box" style="width: 100%;">
-            <!-- Hộp danh sách gợi ý ngầm (Gõ chữ mới hiển thị) -->
-            <ul id="suggestions-box" style="position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); max-height: 250px; overflow-y: auto; z-index: 1000; margin: 0; padding: 0; list-style: none; display: none;"></ul>
+        <!-- Khung trắng nối liền với tab đang chọn -->
+        <div class="search-card">
+            <p id="search-label">Nhập số INS hoặc tên phụ gia:</p>
+            
+            <!-- Khung wrapper bọc quanh input và ul để danh sách đổ xuống chuẩn vị trí -->
+            <div style="position: relative; width: 100%;">
+                <input type="text" class="search-box" style="width: 100%;">
+                <!-- Hộp danh sách gợi ý ngầm (Gõ chữ mới hiển thị) -->
+                <ul id="suggestions-box" style="position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); max-height: 250px; overflow-y: auto; z-index: 1000; margin: 0; padding: 0; list-style: none; display: none;"></ul>
+            </div>
         </div>
+
         <button class="search-btn" id="search-btn-text">Tra cứu</button>
     </div>
 </div>
@@ -759,53 +804,6 @@
     window.currentLanguage = "vi"; 
     // 1. Khai báo biến dữ liệu tổng (nhận dữ liệu tự động từ file Excel khi tải trang)
     let dataDatabase = [];
-    let notesDatabase = []; // Chứa dữ liệu Ghi chú từ Sheet 2 của file Excel
-    window.currentTab = 'additive'; // 'additive' | 'note' | 'category'
-
-    // Cập nhật chữ trên 3 tab + nhãn tìm kiếm theo ngôn ngữ hiện tại ('vi' hoặc 'en')
-    function updateTabUI() {
-        const isEn = (window.currentLanguage === 'en' || (typeof currentLanguage !== 'undefined' && currentLanguage === 'en'));
-
-        const btnAdditive = document.getElementById('tab-btn-additive');
-        const btnNote = document.getElementById('tab-btn-note');
-        const btnCategory = document.getElementById('tab-btn-category');
-
-        if (btnAdditive) btnAdditive.textContent = isEn ? 'Additives' : 'Phụ gia';
-        if (btnNote) btnNote.textContent = isEn ? 'Notes' : 'Ghi chú';
-        if (btnCategory) btnCategory.textContent = isEn ? 'Food categories' : 'Nhóm thực phẩm';
-
-        const label = document.getElementById('search-label');
-        const input = document.querySelector('.search-box');
-        if (!label || !input) return;
-
-        if (window.currentTab === 'additive') {
-            label.textContent = isEn ? 'Enter INS number or additive name:' : 'Nhập số INS hoặc tên phụ gia:';
-            input.placeholder = isEn ? 'e.g., 102, 330, Tartrazine...' : 'Ví dụ: 102, 330, Tartrazin...';
-        } else if (window.currentTab === 'note') {
-            label.textContent = isEn ? 'Enter note number or keyword:' : 'Nhập số ghi chú hoặc từ khóa nội dung:';
-            input.placeholder = isEn ? 'e.g., 1, 161, XS117, aluminium...' : 'Ví dụ: 1, 161, XS117, nhôm, trẻ em...';
-        } else if (window.currentTab === 'category') {
-            label.textContent = isEn ? 'Enter food category code or name:' : 'Nhập mã nhóm hoặc tên nhóm thực phẩm:';
-            input.placeholder = isEn ? 'e.g., 01.1, 14.1.4, Liquid milk...' : 'Ví dụ: 01.1, 14.1.4, Sữa lỏng, Nước giải khát...';
-        }
-    }
-
-    function switchTab(mode, btn) {
-        window.currentTab = mode;
-
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-
-        updateTabUI();
-
-        const input = document.querySelector('.search-box');
-        const suggestions = document.getElementById('suggestions-box');
-        if (input) {
-            input.value = '';
-            input.focus();
-        }
-        if (suggestions) suggestions.style.display = 'none';
-    }
 
     // Tự động tải ngầm và ĐỒNG BỘ ĐIỀN ĐẦY file Excel ngay khi mở trang web
     window.addEventListener('DOMContentLoaded', () => {
@@ -853,24 +851,13 @@
                         cat_name_vi: item.cat_name_vi !== undefined ? String(item.cat_name_vi).trim() : "",
                         cat_name_en: item.cat_name_en !== undefined ? String(item.cat_name_en).trim() : "",
                         
+                                               
                         // Cặp cột Nguồn tài liệu
                         source_vi: item.source_vi !== undefined ? String(item.source_vi).trim() : "",
                         source_en: item.source_en !== undefined ? String(item.source_en).trim() : ""
                     };
                 });
-
-                // Đọc thêm Sheet thứ 2 (Ghi chú) nếu có trong file vnadditivedb.xlsx
-                if (workbook.SheetNames.length > 1) {
-                    const secondSheet = workbook.Sheets[workbook.SheetNames[1]];
-                    const rawNotes = XLSX.utils.sheet_to_json(secondSheet);
-                    notesDatabase = rawNotes.map(item => ({
-                        note_code: item.note_code !== undefined ? String(item.note_code).trim() : "",
-                        note_vi: item.note_vi !== undefined ? String(item.note_vi).trim() : "",
-                        note_en: item.note_en !== undefined ? String(item.note_en).trim() : ""
-                    }));
-                }
-
-                console.log("Đã nạp dữ liệu Excel thành công! Tổng số dòng phụ gia:", dataDatabase.length, "| Ghi chú:", notesDatabase.length);
+                console.log("Đã nạp dữ liệu Excel thành công! Tổng số dòng:", dataDatabase.length);
             })
             .catch(error => {
                 console.error("Lỗi khi kết nối dữ liệu file Excel:", error);
@@ -1013,102 +1000,34 @@ function performSearch() {
         console.error("Lỗi: Không tìm thấy ô nhập liệu hoặc khung chứa kết quả!");
         return;
     }
+    // Tự động đóng hộp gợi ý khi bấm tìm kiếm
     if (suggestionsBox) suggestionsBox.style.display = "none";
 
     const keyword = insInput.value.trim().toLowerCase();
-    const mode = window.currentTab || 'additive';
-    const isEn = window.currentLanguage === 'en';
     
-    // KIỂM TRA TRỐNG THEO TỪNG TAB
+    // KIỂM TRA TRỐNG: Hiện câu thông báo lỗi chuẩn theo tiếng Anh  
     if (keyword === "") {
-        let errorMsg = "";
-        if (mode === 'additive') {
-            errorMsg = isEn ? "💬 Please fill in the INS number or additive name into the search box." : "💬 Vui lòng nhập số INS hoặc tên phụ gia vào ô tìm kiếm.";
-        } else if (mode === 'note') {
-            errorMsg = isEn ? "💬 Please fill in the note number or keyword into the search box." : "💬 Vui lòng nhập số ghi chú hoặc từ khóa vào ô tìm kiếm.";
-        } else if (mode === 'category') {
-            errorMsg = isEn ? "💬 Please fill in the food category code or name into the search box." : "💬 Vui lòng nhập mã nhóm hoặc tên nhóm thực phẩm vào ô tìm kiếm.";
-        }
+        const errorMsg = window.currentLanguage === 'en' ? 
+            "💬 Please fill in the INS number or additive name into the search box." : 
+            "💬 Vui lòng nhập số INS hoặc tên phụ gia vào ô tìm kiếm.";
 
         resultContainer.innerHTML = `<div class="message-error" style="color: #8B0032; font-size: 20px; font-weight: bold; margin-top: 40px; text-align: center;">${errorMsg}</div>`;
         return;
     }
-
-    // =====================================================================
-    // NHÁNH A: TÌM KIẾM THEO THẺ "GHI CHÚ" (Notes)
-    // =====================================================================
-    if (mode === 'note') {
-        const filteredNotes = (typeof notesDatabase !== 'undefined' ? notesDatabase : []).filter(item => {
-            const codeStr = item.note_code ? String(item.note_code).toLowerCase() : "";
-            const viStr = item.note_vi ? String(item.note_vi).toLowerCase() : "";
-            const enStr = item.note_en ? String(item.note_en).toLowerCase() : "";
-            return codeStr.startsWith(keyword) || viStr.includes(keyword) || enStr.includes(keyword);
-        });
-
-        if (filteredNotes.length === 0) {
-            const noResultMsg = isEn ? "💬 No matching notes found." : "💬 Không tìm thấy ghi chú phù hợp.";
-            resultContainer.innerHTML = `<div class="message-error" style="color: #8B0032; font-size: 20px; font-weight: bold; margin-top: 40px; text-align: center;">${noResultMsg}</div>`;
-            return;
-        }
-
-        filteredNotes.sort((a, b) => String(a.note_code).localeCompare(String(b.note_code), undefined, { numeric: true, sensitivity: 'base' }));
-
-        let noteRows = "";
-        filteredNotes.forEach(item => {
-            noteRows += `<tr>
-                <td style="font-weight: 700; color: #CE4A7E; white-space: nowrap; text-align: center;">${item.note_code}</td>
-                <td style="text-align: left; line-height: 1.55;">${item.note_vi || ""}</td>
-                <td style="text-align: left; line-height: 1.55;">${item.note_en || ""}</td>
-            </tr>`;
-        });
-
-        resultContainer.innerHTML = `
-            <div class="results-wrapper">
-                <h2 class="results-title">${isEn ? 'Results' : 'Kết quả'}</h2>
-                <p class="showing-text" style="margin-top: 10px;">${isEn ? `${filteredNotes.length} note(s) found.` : `Có ${filteredNotes.length} ghi chú được tìm thấy.`}</p>
-                <div class="table-responsive">
-                    <table class="result-table">
-                        <thead>
-                            <tr>
-                                <th style="width: 110px;">${isEn ? 'Note No.' : 'Mã ghi chú'}</th>
-                                <th>${isEn ? 'Note Content<br>-Vietnamese' : 'Nội dung ghi chú<br>-Tiếng Việt'}</th>
-                                <th>${isEn ? 'Note Content<br>-English' : 'Nội dung ghi chú<br>-Tiếng Anh'}</th>
-                            </tr>
-                        </thead>
-                        <tbody id="result-table-body">
-                            ${noteRows}
-                        </tbody>
-                    </table>
-                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px; background: #ffffff; border-top: 1px solid #EDF2F7; font-size: 13px; color: #4A5568; gap: 15px; flex-wrap: wrap;">
-                        <div style="display: flex; gap: 10px;">
-                            <button class="btn-export" onclick="exportTableToExcel()">${isEn ? '📄 Export to Excel' : '📄 Xuất file Excel'}</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `;
-        return;
-    }
-
-    // =====================================================================
-    // NHÁNH B: TÌM KIẾM THEO THẺ "PHỤ GIA" HOẶC "NHÓM THỰC PHẨM"
-    // =====================================================================
+    
     const filteredResults = dataDatabase.filter(item => {
-        if (mode === 'category') {
-            const catNoStr = item.cat_no ? String(item.cat_no).toLowerCase() : "";
-            const catViStr = item.cat_name_vi ? String(item.cat_name_vi).toLowerCase() : "";
-            const catEnStr = item.cat_name_en ? String(item.cat_name_en).toLowerCase() : "";
-            return catNoStr.startsWith(keyword) || catViStr.includes(keyword) || catEnStr.includes(keyword);
-        } else {
-            const insStr = item.ins ? String(item.ins).toLowerCase() : "";
-            const viNameStr = item.vietnamese_name ? String(item.vietnamese_name).toLowerCase() : "";
-            const enNameStr = item.english_name ? String(item.english_name).toLowerCase() : "";
-            return insStr.startsWith(keyword) || viNameStr.startsWith(keyword) || enNameStr.startsWith(keyword);
-        }
+        const insStr = item.ins ? String(item.ins).toLowerCase() : "";
+        const viNameStr = item.vietnamese_name ? String(item.vietnamese_name).toLowerCase() : "";
+        const enNameStr = item.english_name ? String(item.english_name).toLowerCase() : "";
+        
+        return insStr.startsWith(keyword) || 
+               viNameStr.startsWith(keyword) || 
+               enNameStr.startsWith(keyword);
     });
     
+    // KIỂM TRA RỖNG: Hiện thông báo "No results found."
     if (filteredResults.length === 0) {
-        const noResultMsg = isEn ? 
+        const noResultMsg = window.currentLanguage === 'en' ? 
             "💬 No results found. Additive database is in uploading process." : 
             "💬 Không tìm thấy kết quả phù hợp. Dữ liệu phụ gia đang trong quá trình cập nhật.";
 
@@ -1118,9 +1037,10 @@ function performSearch() {
     
     let tableRows = "";
     filteredResults.forEach(item => {
-        const displayFunc = isEn ? (item.function_en || item.function_vi) : item.function_vi;
-        const displayCatName = isEn ? (item.cat_name_en || item.cat_name_vi) : item.cat_name_vi;
-        const displaySource = isEn ? (item.source_en || item.source_vi) : item.source_vi;
+        // Tự động tráo đổi cột dữ liệu _vi và _en dựa trên ngôn ngữ đang chọn
+        const displayFunc = window.currentLanguage === "en" ? (item.function_en || item.function_vi) : item.function_vi;
+        const displayCatName = window.currentLanguage === "en" ? (item.cat_name_en || item.cat_name_vi) : item.cat_name_vi;
+        const displaySource = window.currentLanguage === "en" ? (item.source_en || item.source_vi) : item.source_vi;
 
         tableRows += `<tr>
             <td class="col-ins"><b>${item.ins}</b></td>
@@ -1135,35 +1055,27 @@ function performSearch() {
         </tr>`;
     });
 
-    // Đếm số lượng kết quả phù hợp theo từng chế độ
-    let countText = "";
-    if (mode === 'category') {
-        const uniqueCatsCount = new Set(filteredResults.map(item => String(item.cat_no).trim())).size;
-        countText = isEn 
-            ? `${uniqueCatsCount} food category(s) & ${filteredResults.length} additive entry(s) found.` 
-            : `Có ${uniqueCatsCount} nhóm thực phẩm (${filteredResults.length} lượt quy định phụ gia) được tìm thấy.`;
-    } else {
-        const uniqueAdditivesCount = new Set(filteredResults.map(item => String(item.ins).trim().toLowerCase())).size;
-        countText = isEn ? `${uniqueAdditivesCount} found.` : `Có ${uniqueAdditivesCount} phụ gia được tìm thấy.`;
-    }
+    // Dòng lệnh tính toán số phụ gia duy nhất sau khi gộp
+    const uniqueAdditivesCount = new Set(filteredResults.map(item => String(item.ins).trim().toLowerCase())).size;
     
+    // Đổ toàn bộ giao diện mới vào vùng chứa 
     resultContainer.innerHTML = `
         <div class="results-wrapper">
-            <h2 class="results-title">${isEn ? 'Results' : 'Kết quả'}</h2>
-            <p class="showing-text" style="margin-top: 10px;">${countText}</p>
+            <h2 class="results-title">${window.currentLanguage === 'en' ? 'Results' : 'Kết quả'}</h2>
+            <p class="showing-text" style="margin-top: 10px;">${window.currentLanguage === 'en' ? `${uniqueAdditivesCount} found.` : `Có ${uniqueAdditivesCount} phụ gia được tìm thấy.`}</p>
             <div class="table-responsive">
                 <table class="result-table">
                     <thead>
                         <tr>
                             <th>INS</th>
-                            <th style="min-width: 140px;">${isEn ? 'Additive Name<br>-Vietnamese' : 'Tên phụ gia<br>-Tiếng Việt'}</th>
-                            <th style="min-width: 140px;">${isEn ? 'Additive Name<br>-English' : 'Tên phụ gia<br>-Tiếng Anh'}</th>
-                            <th style="min-width: 110px;">${isEn ? 'Functional Class' : 'Chức năng'}</th>
-                            <th>${isEn ? 'Food Cat. No.' : 'Mã nhóm thực phẩm'}</th>
-                            <th>${isEn ? 'Food Category' : 'Nhóm thực phẩm'}</th>
+                            <th style="min-width: 140px;">${window.currentLanguage === 'en' ? 'Additive Name<br>-Vietnamese' : 'Tên phụ gia<br>-Tiếng Việt'}</th>
+                            <th style="min-width: 140px;">${window.currentLanguage === 'en' ? 'Additive Name<br>-English' : 'Tên phụ gia<br>-Tiếng Anh'}</th>
+                            <th style="min-width: 110px;">${window.currentLanguage === 'en' ? 'Functional Class' : 'Chức năng'}</th>
+                            <th>${window.currentLanguage === 'en' ? 'Food Cat. No.' : 'Mã nhóm thực phẩm'}</th>
+                            <th>${window.currentLanguage === 'en' ? 'Food Category' : 'Nhóm thực phẩm'}</th>
                             <th>ML</th>
-                            <th>${isEn ? 'Notes' : 'Ghi chú'}</th>
-                            <th>${isEn ? 'Source' : 'Nguồn'}</th>
+                            <th>${window.currentLanguage === 'en' ? 'Notes' : 'Ghi chú'}</th>
+                            <th>${window.currentLanguage === 'en' ? 'Source' : 'Nguồn'}</th>
                         </tr>
                     </thead>
                     <tbody id="result-table-body">
@@ -1172,17 +1084,15 @@ function performSearch() {
                 </table>
                 <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px; background: #ffffff; border-top: 1px solid #EDF2F7; font-size: 13px; color: #4A5568; gap: 15px; flex-wrap: wrap;">
                     <div style="display: flex; gap: 10px;">
-                        <button class="btn-export" onclick="exportTableToExcel()">${isEn ? '📄 Export to Excel' : '📄 Xuất file Excel'}</button>
+                        <button class="btn-export" onclick="exportTableToExcel()">${window.currentLanguage === 'en' ? '📄 Export to Excel' : '📄 Xuất file Excel'}</button>
                     </div>
                 </div>
             </div>
         </div>
     `;
-// Chỉ gộp ô theo cột INS khi đang ở thẻ Phụ gia
-    if (mode === 'additive') {
-        mergeTableCells();
+
+    mergeTableCells();
     }
-}
 
   // =========================================================================
 // 4. THUẬT TOÁN CHẠY NGẦM TỰ ĐỘNG GỘP Ô TRÙNG NHAU THEO RÀNG BUỘC LOGIC (ĐÃ SỬA)
@@ -1307,215 +1217,124 @@ function mergeTableCells() {
     });
 }
 
-// =========================================================================
-// 5. HÀM XUẤT FILE EXCEL SONG NGỮ: TỰ ĐỘNG DỊCH THEO GIAO DIỆN WEB & 3 THẺ
-// =========================================================================
-function exportTableToExcel() {
-    const keyword = insInput.value.trim().toLowerCase();
-    const mode = window.currentTab || 'additive';
-    const isEn = window.currentLanguage === 'en';
-    
-    if (keyword === "") {
-        const alertMsg = isEn ? 
-            "Please search for keywords before exporting the file!" : 
-            "Vui lòng nhập từ khóa và tra cứu trước khi xuất file!";
-        alert(alertMsg);
-        return;
-    }
-
-    // =====================================================================
-    // TRƯỜNG HỢP 1: XUẤT EXCEL CHO THẺ "GHI CHÚ" (Notes) - Không xóa lặp
-    // =====================================================================
-    if (mode === 'note') {
-        const exportNotes = (typeof notesDatabase !== 'undefined' ? notesDatabase : []).filter(item => {
-            const codeStr = item.note_code ? String(item.note_code).toLowerCase() : "";
-            const viStr = item.note_vi ? String(item.note_vi).toLowerCase() : "";
-            const enStr = item.note_en ? String(item.note_en).toLowerCase() : "";
-            return codeStr.startsWith(keyword) || viStr.includes(keyword) || enStr.includes(keyword);
-        });
-
-        if (exportNotes.length === 0) {
-            alert(isEn ? "No appropriate notes found to export!" : "Không có dữ liệu ghi chú phù hợp để xuất file!");
+    // =========================================================================
+    // 5. HÀM XUẤT FILE EXCEL SONG NGỮ: TỰ ĐỘNG DỊCH THEO GIAO DIỆN WEB
+    // =========================================================================
+        function exportTableToExcel() {
+        const keyword = insInput.value.trim().toLowerCase();
+        
+        if (keyword === "") {
+            // Tự động dịch câu thông báo cảnh báo trước khi xuất file theo ngôn ngữ
+            const alertMsg = window.currentLanguage === 'en' ? 
+                "Please search for keywords before exporting the file!" : 
+                "Vui lòng nhập từ khóa và tra cứu trước khi xuất file!";
+            alert(alertMsg);
             return;
         }
 
-        exportNotes.sort((a, b) => String(a.note_code).localeCompare(String(b.note_code), undefined, { numeric: true, sensitivity: 'base' }));
-
-        const noteExcelRows = exportNotes.map(item => {
-            if (isEn) {
-                return {
-                    "Note No.": item.note_code,
-                    "Note Content (Vietnamese)": item.note_vi || "",
-                    "Note Content (English)": item.note_en || ""
-                };
-            } else {
-                return {
-                    "Mã ghi chú": item.note_code,
-                    "Nội dung ghi chú (Tiếng Việt)": item.note_vi || "",
-                    "Nội dung ghi chú (Tiếng Anh)": item.note_en || ""
-                };
-            }
-        });
-
-        const worksheet = XLSX.utils.json_to_sheet(noteExcelRows);
-        const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, "GhiChu");
-        
-        const targetFileName = isEn ? "Food_Additive_Notes_Results.xlsx" : "Ket_Qua_Tra_Cuu_Ghi_Chu.xlsx";
-        XLSX.writeFile(workbook, targetFileName);
-        return;
-    }
-
-    // =====================================================================
-    // TRƯỜNG HỢP 2: XUẤT EXCEL CHO THẺ "NHÓM THỰC PHẨM" (Food categories) - Không xóa lặp
-    // =====================================================================
-    if (mode === 'category') {
-        const exportCategories = dataDatabase.filter(item => 
-            item.cat_no.toLowerCase().startsWith(keyword) || 
-            item.cat_name_vi.toLowerCase().includes(keyword) ||
-            item.cat_name_en.toLowerCase().includes(keyword)
+        // 1. Lấy dữ liệu đã lọc sạch sẽ trong bộ nhớ
+        const exportData = dataDatabase.filter(item => 
+            item.ins.toLowerCase().startsWith(keyword) || 
+            item.vietnamese_name.toLowerCase().startsWith(keyword) ||
+            item.english_name.toLowerCase().startsWith(keyword)
         );
 
-        if (exportCategories.length === 0) {
-            alert(isEn ? "No appropriate food categories found to export!" : "Không có dữ liệu nhóm thực phẩm phù hợp để xuất file!");
+        if (exportData.length === 0) {
+            const noDataMsg = window.currentLanguage === 'en' ? 
+                "No appropriate data found to export!" : 
+                "Không có dữ liệu phù hợp để xuất file!";
+            alert(noDataMsg);
             return;
         }
 
-        const catExcelRows = exportCategories.map(item => {
-            const currentFunc = isEn ? (item.function_en || item.function_vi) : item.function_vi;
-            const currentCatName = isEn ? (item.cat_name_en || item.cat_name_vi) : item.cat_name_vi;
-            const currentSource = isEn ? (item.source_en || item.source_vi) : item.source_vi;
+        // Khai báo các biến ghi nhớ dòng trên để đối chiếu dữ liệu dòng dưới
+        let lastIns = "", lastVi = "", lastEn = "", lastFunc = "", lastCatNo = "", lastMl = "";
 
-            if (isEn) {
+        // 2. Chuyển đổi dữ liệu và TỰ ĐỘNG XÓA CHỮ lặp thông minh kết hợp ĐỔI CỘT NGÔN NGỮ
+        const excelRows = exportData.map(item => {
+            // Bước A: Sao lưu lại giá trị thô ban đầu của dòng hiện tại để đối chiếu độc lập
+            const currentIns = item.ins;
+            const currentVi = item.vietnamese_name;
+            const currentEn = item.english_name;
+            
+            // Tự động chọn đúng cột dữ liệu _vi hoặc _en từ file Excel mới của bạn
+            const currentFunc = window.currentLanguage === "en" ? (item.function_en || item.function_vi) : item.function_vi;
+            const currentCatNo = item.cat_no;
+            const currentCatName = window.currentLanguage === "en" ? (item.cat_name_en || item.cat_name_vi) : item.cat_name_vi;
+            const currentMl = item.ml;
+            const currentSource = window.currentLanguage === "en" ? (item.source_en || item.source_vi) : item.source_vi;
+
+            // Bước B: Thiết lập giá trị hiển thị mặc định ban đầu
+            let displayIns = currentIns;
+            let displayVi = currentVi;
+            let displayEn = currentEn;
+            let displayFunc = currentFunc;
+            let displayCatNo = currentCatNo;
+            let displayCatName = currentCatName;
+            let displayMl = currentMl;
+
+            // Quy tắc 1: Xóa trùng cho 4 cột thông tin phụ gia đầu tiên
+            if (currentIns === lastIns) displayIns = ""; else lastIns = currentIns;
+            if (currentVi === lastVi) displayVi = ""; else lastVi = currentVi;
+            if (currentEn === lastEn) displayEn = ""; else lastEn = currentEn;
+            if (currentFunc === lastFunc) displayFunc = ""; else lastFunc = currentFunc;
+
+            // Quy tắc 2: Xóa trùng cột ML (Chỉ xóa nếu nội dung ML và Mã nhóm thực phẩm dòng này trùng khít dòng trên)
+            if (currentMl === lastMl && currentCatNo === lastCatNo && currentMl !== "") {
+                displayMl = "";
+            } else {
+                lastMl = currentMl;
+            }
+
+            // Quy tắc 3: Xóa trùng cho cột Mã nhóm và cột Nhóm thực phẩm (Đặt ở dưới cùng để không làm nhiễu Quy tắc 2)
+            if (currentCatNo === lastCatNo && currentCatNo !== "") {
+                displayCatNo = "";
+                displayCatName = "";
+            } else {
+                lastCatNo = currentCatNo;
+            }
+
+            // Trả về tiêu đề hàng tiếng Anh hoặc tiếng Việt chuẩn chỉnh đồng bộ theo nút bấm
+            if (window.currentLanguage === "en") {
                 return {
-                    "Food Cat. No.": item.cat_no,
-                    "Food Category": currentCatName,
-                    "INS": item.ins,
-                    "Additive Name (Vietnamese)": item.vietnamese_name,
-                    "Additive Name (English)": item.english_name,
-                    "Functional Class": currentFunc,
-                    "ML": item.ml,
+                    "INS": displayIns,
+                    "Additive Name (Vietnamese)": displayVi,
+                    "Additive Name (English)": displayEn,
+                    "Functional Class": displayFunc,
+                    "Food Cat. No.": displayCatNo,
+                    "Food Category": displayCatName,
+                    "ML": displayMl, 
                     "Notes": item.note,
                     "Source": currentSource
                 };
             } else {
                 return {
-                    "Mã nhóm thực phẩm": item.cat_no,
-                    "Nhóm thực phẩm": currentCatName,
-                    "INS": item.ins,
-                    "Tên phụ gia Tiếng Việt": item.vietnamese_name,
-                    "Tên phụ gia Tiếng Anh": item.english_name,
-                    "Chức năng": currentFunc,
-                    "ML": item.ml,
+                    "INS": displayIns,
+                    "Tên phụ gia Tiếng Việt": displayVi,
+                    "Tên phụ gia Tiếng Anh": displayEn,
+                    "Chức năng": displayFunc,
+                    "Mã nhóm thực phẩm": displayCatNo,
+                    "Nhóm thực phẩm": displayCatName,
+                    "ML": displayMl,
                     "Ghi chú": item.note,
                     "Nguồn": currentSource
                 };
             }
         });
 
-        const worksheet = XLSX.utils.json_to_sheet(catExcelRows);
+        // 3. Đóng gói dữ liệu phẳng thành Workbook Excel sạch sẽ
+        const worksheet = XLSX.utils.json_to_sheet(excelRows);
         const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, "NhomThucPham");
+        XLSX.utils.book_append_sheet(workbook, worksheet, "KetQuaTraCuu");
         
-        const targetFileName = isEn ? "Food_Categories_Search_Results.xlsx" : "Ket_Qua_Tra_Cuu_Nhom_Thuc_Pham.xlsx";
+        // 4. Tự động đổi tên file tải về linh hoạt theo ngôn ngữ
+        const targetFileName = window.currentLanguage === "en" ? "Food_Additives_Search_Results.xlsx" : "Ket_Qua_Tra_Cuu_Phu_Gia.xlsx";
         XLSX.writeFile(workbook, targetFileName);
-        return;
     }
 
-    // =====================================================================
-    // TRƯỜNG HỢP 3: XUẤT EXCEL CHO THẺ "PHỤ GIA" (Additives) - Có xóa chữ lặp
-    // =====================================================================
-    const exportData = dataDatabase.filter(item => 
-        item.ins.toLowerCase().startsWith(keyword) || 
-        item.vietnamese_name.toLowerCase().startsWith(keyword) ||
-        item.english_name.toLowerCase().startsWith(keyword)
-    );
-
-    if (exportData.length === 0) {
-        const noDataMsg = isEn ? 
-            "No appropriate data found to export!" : 
-            "Không có dữ liệu phù hợp để xuất file!";
-        alert(noDataMsg);
-        return;
-    }
-
-    let lastIns = "", lastVi = "", lastEn = "", lastFunc = "", lastCatNo = "", lastMl = "";
-
-    const excelRows = exportData.map(item => {
-        const currentIns = item.ins;
-        const currentVi = item.vietnamese_name;
-        const currentEn = item.english_name;
-        
-        const currentFunc = isEn ? (item.function_en || item.function_vi) : item.function_vi;
-        const currentCatNo = item.cat_no;
-        const currentCatName = isEn ? (item.cat_name_en || item.cat_name_vi) : item.cat_name_vi;
-        const currentMl = item.ml;
-        const currentSource = isEn ? (item.source_en || item.source_vi) : item.source_vi;
-
-        let displayIns = currentIns;
-        let displayVi = currentVi;
-        let displayEn = currentEn;
-        let displayFunc = currentFunc;
-        let displayCatNo = currentCatNo;
-        let displayCatName = currentCatName;
-        let displayMl = currentMl;
-
-        if (currentIns === lastIns) displayIns = ""; else lastIns = currentIns;
-        if (currentVi === lastVi) displayVi = ""; else lastVi = currentVi;
-        if (currentEn === lastEn) displayEn = ""; else lastEn = currentEn;
-        if (currentFunc === lastFunc) displayFunc = ""; else lastFunc = currentFunc;
-
-        if (currentMl === lastMl && currentCatNo === lastCatNo && currentMl !== "") {
-            displayMl = "";
-        } else {
-            lastMl = currentMl;
-        }
-
-        if (currentCatNo === lastCatNo && currentCatNo !== "") {
-            displayCatNo = "";
-            displayCatName = "";
-        } else {
-            lastCatNo = currentCatNo;
-        }
-
-        if (isEn) {
-            return {
-                "INS": displayIns,
-                "Additive Name (Vietnamese)": displayVi,
-                "Additive Name (English)": displayEn,
-                "Functional Class": displayFunc,
-                "Food Cat. No.": displayCatNo,
-                "Food Category": displayCatName,
-                "ML": displayMl, 
-                "Notes": item.note,
-                "Source": currentSource
-            };
-        } else {
-            return {
-                "INS": displayIns,
-                "Tên phụ gia Tiếng Việt": displayVi,
-                "Tên phụ gia Tiếng Anh": displayEn,
-                "Chức năng": displayFunc,
-                "Mã nhóm thực phẩm": displayCatNo,
-                "Nhóm thực phẩm": displayCatName,
-                "ML": displayMl,
-                "Ghi chú": item.note,
-                "Nguồn": currentSource
-            };
-        }
-    });
-
-    const worksheet = XLSX.utils.json_to_sheet(excelRows);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "KetQuaTraCuu");
-    
-    const targetFileName = isEn ? "Food_Additives_Search_Results.xlsx" : "Ket_Qua_Tra_Cuu_Phu_Gia.xlsx";
-    XLSX.writeFile(workbook, targetFileName);
-}
-
-// =========================================================================
-// 6. GẮN CÁC SỰ KIỆN LẮNG NGHE TƯƠNG TÁC CHUỘT VÀ PHÍM ENTER TỪ NGƯỜI DÙNG
-// =========================================================================
+ // =========================================================================
+ // 6. GẮN CÁC SỰ KIỆN LẮNG NGHE TƯƠNG TÁC CHUỘT VÀ PHÍM ENTER TỪ NGƯỜI DÙNG
+ // =========================================================================
 if (searchBtn) searchBtn.addEventListener('click', performSearch);
 if (insInput) {
     insInput.addEventListener('keypress', function(event) {
@@ -1547,7 +1366,6 @@ if (spanVi && spanEn) {
     // 1. Khi người dùng click vào chữ English
     spanEn.addEventListener('click', function() {
         window.currentLanguage = "en";
-        if (typeof currentLanguage !== 'undefined') currentLanguage = "en";
         
         spanVi.style.fontWeight = '400';
         spanVi.style.color = '#718096';
@@ -1559,9 +1377,22 @@ if (spanVi && spanEn) {
         spanEn.style.pointerEvents = 'none';
         spanEn.classList.add('active');
 
-        // Tự động đổi tên 3 thẻ + câu hướng dẫn theo thẻ đang chọn sang Tiếng Anh
-        if (typeof updateTabUI === 'function') updateTabUI();
+        // Dịch 3 nút tab sang Tiếng Anh
+        const tabAdditive = document.getElementById('tab-btn-additive');
+        const tabNote = document.getElementById('tab-btn-note');
+        const tabCategory = document.getElementById('tab-btn-category');
+        if (tabAdditive) tabAdditive.textContent = "Additives";
+        if (tabNote) tabNote.textContent = "Notes";
+        if (tabCategory) tabCategory.textContent = "Food categories";
 
+        // Đổi dòng chữ chỉ dẫn theo đúng tab đang chọn
+        const mode = window.currentTab || 'additive';
+        const enLabels = {
+            additive: "Fill in either the INS number or the food additive name:",
+            note: "Fill in the note code or keyword:",
+            category: "Fill in the food category number or name:"
+        };
+        if (searchLabelEl) searchLabelEl.textContent = enLabels[mode] || enLabels.additive;
         if (searchBtnTextEl) searchBtnTextEl.textContent = "Search";
         if (disclaimerTitleTextEl) disclaimerTitleTextEl.textContent = "Disclaimer";
         if (disclaimerBodyEl) {
@@ -1586,7 +1417,6 @@ if (spanVi && spanEn) {
     // 2. Khi người dùng click quay lại chữ Tiếng Việt
     spanVi.addEventListener('click', function() {
         window.currentLanguage = "vi"; 
-        if (typeof currentLanguage !== 'undefined') currentLanguage = "vi";
 
         spanEn.style.fontWeight = '400';
         spanEn.style.color = '#718096';
@@ -1598,9 +1428,22 @@ if (spanVi && spanEn) {
         spanVi.style.pointerEvents = 'none';
         spanVi.classList.add('active');
 
-        // Tự động đổi tên 3 thẻ + câu hướng dẫn theo thẻ đang chọn quay lại Tiếng Việt
-        if (typeof updateTabUI === 'function') updateTabUI();
+        // Dịch 3 nút tab quay lại Tiếng Việt
+        const tabAdditive = document.getElementById('tab-btn-additive');
+        const tabNote = document.getElementById('tab-btn-note');
+        const tabCategory = document.getElementById('tab-btn-category');
+        if (tabAdditive) tabAdditive.textContent = "Phụ gia";
+        if (tabNote) tabNote.textContent = "Ghi chú";
+        if (tabCategory) tabCategory.textContent = "Nhóm thực phẩm";
 
+        // Đổi dòng chữ chỉ dẫn theo đúng tab đang chọn
+        const mode = window.currentTab || 'additive';
+        const viLabels = {
+            additive: "Nhập số INS hoặc tên phụ gia:",
+            note: "Nhập mã ghi chú hoặc nội dung ghi chú:",
+            category: "Nhập mã nhóm hoặc tên nhóm thực phẩm:"
+        };
+        if (searchLabelEl) searchLabelEl.textContent = viLabels[mode] || viLabels.additive;
         if (searchBtnTextEl) searchBtnTextEl.textContent = "Tra cứu";
         if (disclaimerTitleTextEl) disclaimerTitleTextEl.textContent = "Miễn Trừ Trách Nhiệm";
         if (disclaimerBodyEl) {
@@ -1610,17 +1453,21 @@ if (spanVi && spanEn) {
             `;
         }
 
-        if (document.getElementById('footer-brand-text')) document.getElementById('footer-brand-text').textContent = "Liên hệ";
-        if (document.getElementById('footer-update-text')) {
-            document.getElementById('footer-update-text').textContent = "Cập nhật ngày 20.12.2026";
-        }
 
-        if (resultContainer && resultContainer.innerHTML !== "") {
-            performSearch();
-        }
+    // Tự động dịch phần chân trang Footer quay lại Tiếng Việt
+    if (document.getElementById('footer-brand-text')) document.getElementById('footer-brand-text').textContent = "Liên hệ";
+    
+    // 🌟 Tự động chuyển dòng chữ cập nhật ngày góc đáy phải quay về Tiếng Việt
+    if (document.getElementById('footer-update-text')) {
+        document.getElementById('footer-update-text').textContent = "Cập nhật ngày 20.12.2026";
+    }
 
-        if (window.updateLotiLanguage) window.updateLotiLanguage("vi");
-    });
+    if (resultContainer && resultContainer.innerHTML !== "") {
+        performSearch();
+    }
+
+    if (window.updateLotiLanguage) window.updateLotiLanguage("vi");
+});
 }
 </script>
 <!-- CỤM CHÂN TRANG FOOTER -->
@@ -1762,6 +1609,25 @@ if (spanVi && spanEn) {
   }
 
   lotiBtn.addEventListener('click', toggleLoti);
+window.currentTab = window.currentTab || 'additive';
+
+  if (typeof window.switchTab !== 'function') {
+      window.switchTab = function(mode, btnEl) {
+          window.currentTab = mode;
+          document.querySelectorAll('.search-tabs .tab-btn').forEach(btn => btn.classList.remove('active'));
+          if (btnEl) btnEl.classList.add('active');
+
+          const isEn = window.currentLanguage === 'en';
+          const labels = {
+              additive: isEn ? "Fill in either the INS number or the food additive name:" : "Nhập số INS hoặc tên phụ gia:",
+              note: isEn ? "Fill in the note code or keyword:" : "Nhập mã ghi chú hoặc nội dung ghi chú:",
+              category: isEn ? "Fill in the food category number or name:" : "Nhập mã nhóm hoặc tên nhóm thực phẩm:"
+          };
+          const labelEl = document.getElementById('search-label');
+          if (labelEl && labels[mode]) labelEl.textContent = labels[mode];
+          if (suggestionsBox) suggestionsBox.style.display = 'none';
+      };
+  }
 </script>
 </body>
 </html>
