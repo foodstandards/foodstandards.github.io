@@ -943,12 +943,10 @@ if (insInput && suggestionsBox) {
                 }
             });
         } 
-        // THẺ 2: GHI CHÚ (Notes) - Tìm gợi ý theo Notes (mã ghi chú) và Source (nguồn)
+        // THẺ 2: GHI CHÚ (Notes) - Chỉ gợi ý Mã ghi chú (Notes) và Nguồn (Source)
         else if (mode === 'note' && typeof notesDatabase !== 'undefined') {
             notesDatabase.forEach(item => {
                 const nCode = item.note_code ? String(item.note_code).trim() : "";
-                const nVi = item.note_vi ? String(item.note_vi).trim() : "";
-                const nEn = item.note_en ? String(item.note_en).trim() : "";
                 const nSource = item.source ? String(item.source).trim() : "";
 
                 if (!nCode) return;
@@ -962,13 +960,10 @@ if (insInput && suggestionsBox) {
 
                     if (!seenKeys.has(uniqueKey)) {
                         seenKeys.add(uniqueKey);
-                        const fullText = isEn ? (nEn || nVi) : (nVi || nEn);
-                        const shortText = fullText.length > 75 ? fullText.slice(0, 75) + "..." : fullText;
-                        const sourceTag = nSource ? ` <small style="color: #718096;">(${nSource})</small>` : "";
 
                         uniqueSuggestions.push({
                             code: nCode,
-                            name: `${shortText}${sourceTag}`,
+                            name: nSource,
                             fillValue: nCode
                         });
                     }
