@@ -1019,33 +1019,97 @@ if (insInput && suggestionsBox) {
     });
 }
     
-// =====================================================================
-    // CHẾ ĐỘ 3: TRA CỨU NHÓM THỰC PHẨM (4 CỘT TỪ SHEET 3)
-    // =====================================================================
+// =========================================================================
+// 3. HÀM XỬ LÝ TÌM KIẾM ĐA CHẾ ĐỘ (PHỤ GIA / GHI CHÚ / NHÓM THỰC PHẨM)
+// =========================================================================
+function performSearch() {
+    if (!insInput || !resultContainer) {
+        console.error("Lỗi: Không tìm thấy ô nhập liệu hoặc khung chứa kết quả!");
+        return;
+    }
+    if (suggestionsBox) suggestionsBox.style.display = "none";
+
+    const keyword = insInput.value.trim().toLowerCase();
+    const mode = window.currentTab || 'additive';
+    const isEn = (window.currentLanguage === 'en');
+
+    // 1. KIỂM TRA Ô TÌM KIẾM TRỐNG
+    if (keyword === "") {
+        const emptyMessages = {
+            additive: isEn ? "💬 Please fill in the INS number or additive name into the search box." : "💬 Vui lòng nhập số INS hoặc tên phụ gia vào ô tìm kiếm.",
+            note: isEn ? "💬 Please fill in the note code or keyword into the search box." : "💬 Vui lòng nhập mã ghi chú hoặc nội dung ghi chú vào ô tìm kiếm.",
+            category: isEn ? "💬 Please fill in the food category number or name into the search box." : "💬 Vui lòng nhập mã nhóm hoặc tên nhóm thực phẩm vào ô tìm kiếm."
+        };
+        resultContainer.innerHTML = `<div class="message-error" style="color: #8B0032; font-size: 20px; font-weight: bold; margin-top: 40px; text-align: center;">${emptyMessages[mode]}</div>`;
+        return;
+    }
+
+    // 2. CHẾ ĐỘ GHI CHÚ (SHEET 2)
+    if (mode === 'note') {
+        const filteredNotes = notesDatabase.filter(item => {
+            const codeStr = item.note_code ? String(item.note_code).toLowerCase() : "";
+            const viStr = item.note_vi ? String(item.note_vi).toLowerCase() : "";
+            const enStr = item.note_en ? String(item.note_en).toLowerCase() : "";
+            const srcStr = item.source ? String(item.source).toLowerCase() : "";
+            return codeStr === keyword || codeStr.startsWith(keyword) || viStr.includes(keyword) || enStr.includes(keyword) || srcStr.includes(keyword);
+        });
+
+        if (filteredNotes.length === 0) {
+            const noNoteMsg = isEn ? "💬 No matching notes found." : "💬 Không tìm thấy ghi chú phù hợp.";
+            resultContainer.innerHTML = `<div class="message-error" style="color: #8B0032; font-size: 20px; font-weight: bold; margin-top: 40px; text-align: center;">${noNoteMsg}</div>`;
+            return;
+        }
+
+        filteredNotes.sort((a, b) => a.note_code.localeCompare(b.note_code, undefined, { numeric: true, sensitivity: 'base' }));
+
+        let noteRows = "";
+        filteredNotes.forEach(item => {
+            noteRows += `<tr>
+                <td style="width: 90px;"><b>${item.note_code}</b></td>
+                <td>${item.note_en}</td>
+                <td>${item.note_vi}</td>
+                <td style="width: 210px;"><small style="color: #718096;">${item.source}</small></td>
+            </tr>`;
+        });
+
+        resultContainer.innerHTML = `
+            <div class="results-wrapper">
+                <h2 class="results-title">${isEn ? 'Results' : 'Kết quả'}</h2>
+                <p class="showing-text" style="margin-top: 10px;">${isEn ? `${filteredNotes.length} note(s) found.` : `Có ${filteredNotes.length} ghi chú được tìm thấy.`}</p>
+                <div class="table-responsive">
+                    <table class="result-table" style="min-width: 780px;">
+                        <thead>
+                            <tr>
+                                <th style="width: 90px;">${isEn ? 'Notes' : 'Mã ghi chú'}</th>
+                                <th>Note text</th>
+                                <th>${isEn ? 'Note Explanation' : 'Giải thích ghi chú'}</th>
+                                <th style="width: 210px;">${isEn ? 'Source' : 'Nguồn'}</th>
+                            </tr>
+                        </thead>
+                        <tbody>${noteRows}</tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+        return;
+    }
+// 3. CHẾ ĐỘ NHÓM THỰC PHẨM (SHEET 3)
     if (mode === 'category') {
-        const filteredCats = (typeof categoriesDatabase !== 'undefined' ? categoriesDatabase : []).filter(item => {
+        const filteredCats = categoriesDatabase.filter(item => {
             const catNoStr = item.cat_no ? String(item.cat_no).toLowerCase() : "";
             const catViStr = item.cat_name_vi ? String(item.cat_name_vi).toLowerCase() : "";
             const catEnStr = item.cat_name_en ? String(item.cat_name_en).toLowerCase() : "";
             const descViStr = item.desc_vi ? String(item.desc_vi).toLowerCase() : "";
             const descEnStr = item.desc_en ? String(item.desc_en).toLowerCase() : "";
-
-            return catNoStr.startsWith(keyword) || 
-                   catViStr.includes(keyword) || 
-                   catEnStr.includes(keyword) ||
-                   descViStr.includes(keyword) ||
-                   descEnStr.includes(keyword);
+            return catNoStr.startsWith(keyword) || catViStr.includes(keyword) || catEnStr.includes(keyword) || descViStr.includes(keyword) || descEnStr.includes(keyword);
         });
 
         if (filteredCats.length === 0) {
-            const noCatMsg = isEn ? 
-                "💬 No matching food categories found." : 
-                "💬 Không tìm thấy nhóm thực phẩm phù hợp.";
+            const noCatMsg = isEn ? "💬 No matching food categories found." : "💬 Không tìm thấy nhóm thực phẩm phù hợp.";
             resultContainer.innerHTML = `<div class="message-error" style="color: #8B0032; font-size: 20px; font-weight: bold; margin-top: 40px; text-align: center;">${noCatMsg}</div>`;
             return;
         }
 
-        // Sắp xếp tự nhiên theo mã nhóm (01.0, 01.1, 01.1.2...)
         filteredCats.sort((a, b) => a.cat_no.localeCompare(b.cat_no, undefined, { numeric: true, sensitivity: 'base' }));
 
         let catRows = "";
@@ -1076,9 +1140,7 @@ if (insInput && suggestionsBox) {
                                 <th style="width: 210px;">${isEn ? 'Source' : 'Nguồn'}</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            ${catRows}
-                        </tbody>
+                        <tbody>${catRows}</tbody>
                     </table>
                 </div>
             </div>
@@ -1086,64 +1148,22 @@ if (insInput && suggestionsBox) {
         return;
     }
 
- // =====================================================================
-    // CHẾ ĐỘ 1: TRA CỨU PHỤ GIA (MẶC ĐỊNH - TỪ SHEET 1)
-    // =====================================================================
+ // 4. CHẾ ĐỘ PHỤ GIA (MẶC ĐỊNH - SHEET 1)
     const filteredResults = dataDatabase.filter(item => {
         const insStr = item.ins ? String(item.ins).toLowerCase() : "";
         const viNameStr = item.vietnamese_name ? String(item.vietnamese_name).toLowerCase() : "";
         const enNameStr = item.english_name ? String(item.english_name).toLowerCase() : "";
-        
-        return insStr.startsWith(keyword) || 
-               viNameStr.startsWith(keyword) || 
-               enNameStr.startsWith(keyword);
+        return insStr.startsWith(keyword) || viNameStr.startsWith(keyword) || enNameStr.startsWith(keyword);
     });
-    
-    if (filteredResults.length === 0) {
-        const noResultMsg = isEn ? 
-            "💬 No results found. Additive database is in updating process." : 
-            "💬 Không tìm thấy kết quả phù hợp. Dữ liệu phụ gia đang trong quá trình cập nhật.";
 
+    if (filteredResults.length === 0) {
+        const noResultMsg = isEn
+            ? "💬 No results found. Additive database is in updating process."
+            : "💬 Không tìm thấy kết quả phù hợp. Dữ liệu phụ gia đang trong quá trình cập nhật.";
         resultContainer.innerHTML = `<div class="message-error" style="color: #8B0032; font-size: 20px; font-weight: bold; margin-top: 40px; text-align: center;">${noResultMsg}</div>`;
         return;
     }
-    
-    let tableRows = "";
-    filteredResults.forEach(item => {
-        const displayFunc = isEn ? (item.function_en || item.function_vi) : item.function_vi;
-        const displayCatName = isEn ? (item.cat_name_en || item.cat_name_vi) : item.cat_name_vi;
-        const displaySource = isEn ? (item.source_en || item.source_vi) : item.source_vi;
 
-        tableRows += `<tr>
-            <td class="col-ins"><b>${item.ins}</b></td>
-            <td class="col-viName">${item.vietnamese_name}</td>
-            <td class="col-enName">${item.english_name}</td>
-            <td class="col-func">${displayFunc}</td>
-            <td class="col-catNo">${item.cat_no}</td>
-            <td class="col-catName">${displayCatName}</td>
-
-// =====================================================================
-    // CHẾ ĐỘ 1: TRA CỨU PHỤ GIA (MẶC ĐỊNH - TỪ SHEET 1)
-    // =====================================================================
-    const filteredResults = dataDatabase.filter(item => {
-        const insStr = item.ins ? String(item.ins).toLowerCase() : "";
-        const viNameStr = item.vietnamese_name ? String(item.vietnamese_name).toLowerCase() : "";
-        const enNameStr = item.english_name ? String(item.english_name).toLowerCase() : "";
-        
-        return insStr.startsWith(keyword) || 
-               viNameStr.startsWith(keyword) || 
-               enNameStr.startsWith(keyword);
-    });
-    
-    if (filteredResults.length === 0) {
-        const noResultMsg = isEn ? 
-            "💬 No results found. Additive database is in updating process." : 
-            "💬 Không tìm thấy kết quả phù hợp. Dữ liệu phụ gia đang trong quá trình cập nhật.";
-
-        resultContainer.innerHTML = `<div class="message-error" style="color: #8B0032; font-size: 20px; font-weight: bold; margin-top: 40px; text-align: center;">${noResultMsg}</div>`;
-        return;
-    }
-    
     let tableRows = "";
     filteredResults.forEach(item => {
         const displayFunc = isEn ? (item.function_en || item.function_vi) : item.function_vi;
@@ -1164,7 +1184,7 @@ if (insInput && suggestionsBox) {
     });
 
     const uniqueAdditivesCount = new Set(filteredResults.map(item => String(item.ins).trim().toLowerCase())).size;
-    
+
     resultContainer.innerHTML = `
         <div class="results-wrapper">
             <h2 class="results-title">${isEn ? 'Results' : 'Kết quả'}</h2>
