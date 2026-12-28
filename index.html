@@ -943,28 +943,38 @@ if (insInput && suggestionsBox) {
                 }
             });
         } 
-        // THẺ 2: GHI CHÚ (Notes) - Đọc từ Sheet 2 của file Excel
+        // THẺ 2: GHI CHÚ (Notes) - Tìm gợi ý theo Notes (mã ghi chú) và Source (nguồn)
         else if (mode === 'note' && typeof notesDatabase !== 'undefined') {
             notesDatabase.forEach(item => {
                 const nCode = item.note_code ? String(item.note_code).trim() : "";
                 const nVi = item.note_vi ? String(item.note_vi).trim() : "";
                 const nEn = item.note_en ? String(item.note_en).trim() : "";
+                const nSource = item.source ? String(item.source).trim() : "";
 
                 if (!nCode) return;
 
-                if (nCode.toLowerCase().startsWith(query) || 
-                    nVi.toLowerCase().includes(query) || 
-                    nEn.toLowerCase().includes(query)) {
-                    
-                    if (!seenKeys.has(nCode)) {
-                        seenKeys.add(nCode);
-                        const fullText = isEn ? (nEn || nVi) : nVi;
-                        const shortText = fullText.length > 90 ? fullText.slice(0, 90) + "..." : fullText;
-                        uniqueSuggestions.push({ code: nCode, name: shortText, fillValue: nCode });
+                // Chỉ lọc theo Mã ghi chú (Notes) hoặc Nguồn (Source)
+                const matchCode = nCode.toLowerCase().startsWith(query);
+                const matchSource = nSource.toLowerCase().includes(query);
+
+                if (matchCode || matchSource) {
+                    const uniqueKey = `${nCode.toLowerCase()}|${nSource.toLowerCase()}`;
+
+                    if (!seenKeys.has(uniqueKey)) {
+                        seenKeys.add(uniqueKey);
+                        const fullText = isEn ? (nEn || nVi) : (nVi || nEn);
+                        const shortText = fullText.length > 75 ? fullText.slice(0, 75) + "..." : fullText;
+                        const sourceTag = nSource ? ` <small style="color: #718096;">(${nSource})</small>` : "";
+
+                        uniqueSuggestions.push({
+                            code: nCode,
+                            name: `${shortText}${sourceTag}`,
+                            fillValue: nCode
+                        });
                     }
                 }
             });
-        } 
+        }
         // THẺ 3: NHÓM THỰC PHẨM (Food categories) - Đọc từ Sheet 3
         else if (mode === 'category' && typeof categoriesDatabase !== 'undefined') {
             categoriesDatabase.forEach(item => {
