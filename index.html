@@ -1835,11 +1835,10 @@ window.currentTab = window.currentTab || 'additive';
   let orbitEndTime = 0;
   let auroraAlpha = 0;
 
-  const getSleepSpot = () => ({
-    x: isMobile() ? 95 : Math.min(165, width * 0.22),
-    y: height - (isMobile() ? 28 : 34)
-  });
+  let cachedLienHeEl = null;
+  let cachedIconsEl = null;
 
+  
   function getLotiCenter() {
     if (lotiBtn) {
       const rect = lotiBtn.getBoundingClientRect();
@@ -1976,44 +1975,53 @@ window.currentTab = window.currentTab || 'additive';
 
     if (state === 'sleeping') {
       tick += 0.03;
-      const spot = getSleepSpot();
-      const breathe = Math.sin(tick * 1.5) * 1.3 * scale;
+      const borderR = (loti.ringRadius || Math.max(26, loti.radius - (isMobile() ? 18 : 24))) + 1;
+      const breathe = Math.sin(tick * 1.5) * 1.0 * scale;
+      const r = borderR + breathe;
+      const headTheta = -Math.PI * 0.12; // Đầu gác êm ở góc trên bên phải viền logo Loti
 
-      head.x += (spot.x - head.x) * 0.08;
-      head.y += (spot.y + breathe - head.y) * 0.08;
-      head.angle = 0.1;
+      const goalHeadX = loti.x + Math.cos(headTheta) * r;
+      const goalHeadY = loti.y + Math.sin(headTheta) * r;
+      head.x += (goalHeadX - head.x) * 0.14;
+      head.y += (goalHeadY - head.y) * 0.14;
+      head.angle = headTheta + Math.PI / 2;
 
+      // Toàn bộ thân uốn cong nằm vắt ngang qua nửa trên đỉnh logo Loti
       for (let i = 1; i < NUM_SEGMENTS; i++) {
-        const prev = spine[i - 1];
         const curr = spine[i];
-        const curlAngle = -0.115 * i + Math.sin(tick + i * 0.2) * 0.03;
-        curr.angle = curlAngle;
-        curr.x = prev.x - Math.cos(curlAngle) * (segLen * 0.9);
-        curr.y = prev.y - Math.sin(curlAngle) * (segLen * 0.9);
+        const theta = headTheta - (i * segLen * 0.96) / borderR;
+        const goalX = loti.x + Math.cos(theta) * r;
+        const goalY = loti.y + Math.sin(theta) * r;
+        curr.x += (goalX - curr.x) * 0.16;
+        curr.y += (goalY - curr.y) * 0.16;
+        curr.angle = theta + Math.PI / 2;
       }
 
       if (Math.random() < 0.025) {
-        spawnParticle(head.x + 8 * scale, head.y - 8 * scale, 'zzz');
+        spawnParticle(head.x + 6 * scale, head.y - 10 * scale, 'zzz');
       }
     } else if (state === 'sinking') {
       tick += 0.06;
-      const spot = getSleepSpot();
-      const dx = spot.x - head.x;
-      const dy = spot.y - head.y;
-      const dist = Math.hypot(dx, dy) || 1;
+      const borderR = (loti.ringRadius || Math.max(26, loti.radius - (isMobile() ? 18 : 24))) + 1;
+      const headTheta = -Math.PI * 0.12;
+      const goalX = loti.x + Math.cos(headTheta) * borderR;
+      const goalY = loti.y + Math.sin(headTheta) * borderR;
 
-      if (dist < 15) {
+      const dx = goalX - head.x;
+      const dy = goalY - head.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      if (dist < 22) {
         state = 'sleeping';
         speed = 0;
       } else {
         const desiredAngle = Math.atan2(dy, dx);
-        heading = steerTowards(heading, desiredAngle, 0.07);
-        speed += (2.1 - speed) * 0.08;
+        heading = steerTowards(heading, desiredAngle, 0.18);
+        const approachSpeed = Math.min(2.6, Math.max(0.75, dist * 0.07));
+        speed += (approachSpeed - speed) * 0.15;
         head.x += Math.cos(heading) * speed;
         head.y += Math.sin(heading) * speed;
         head.angle = heading;
       }
-
       for (let i = 1; i < NUM_SEGMENTS; i++) {
         const prev = spine[i - 1];
         const curr = spine[i];
@@ -2477,7 +2485,7 @@ const s = spine[i];
 </style>
 
 <canvas id="dragon-fish-canvas" aria-hidden="true" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9990;"></canvas>
-<button id="dragon-horn-btn" type="button" title="Nhấn vào sừng để ru ngủ / đánh thức Axolotl" aria-label="Bật tắt Axololt"></button>
+<button id="dragon-horn-btn" type="button" title="Nhấn vào sừng để ru ngủ / đánh thức Axolotl" aria-label="Bật tắt Axolotl"></button>
 
 <script>
 (function() {
@@ -2514,26 +2522,27 @@ const s = spine[i];
   const lotusPetals = new Array();
   const snapshotSpine = new Array();
 
-  const getSleepSpot = () => ({
-    x: isMobile() ? 95 : Math.min(165, width * 0.22),
-    y: height - (isMobile() ? 28 : 34)
-  });
-
   function getLotiCenter() {
-    if (lotiBtn) {
-      const rect = lotiBtn.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
+    const el = document.getElementById('loti-btn')
+      || document.querySelector('[id*="loti" i], [class*="loti" i], img[alt*="loti" i], img[src*="loti" i]');
+    if (el) {
+      const target = el.closest('button, a, div') || el;
+      const rect = target.getBoundingClientRect();
+      if (rect.width > 20 && rect.height > 20 && rect.right > width * 0.5 && rect.bottom > height * 0.5) {
         return {
           x: rect.left + rect.width / 2,
           y: rect.top + rect.height / 2,
-          radius: rect.width / 2 + (isMobile() ? 22 : 28)
+          radius: Math.max(rect.width, rect.height) / 2 + (isMobile() ? 18 : 24),
+          ringRadius: Math.max(rect.width, rect.height) / 2
         };
       }
     }
+    const fallbackRing = isMobile() ? 38 : 46;
     return {
       x: width - (isMobile() ? 52 : 64),
       y: height - (isMobile() ? 52 : 64),
-      radius: isMobile() ? 58 : 72
+      radius: fallbackRing + (isMobile() ? 18 : 24),
+      ringRadius: fallbackRing
     };
   }
 
