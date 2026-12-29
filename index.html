@@ -895,7 +895,7 @@
                             cat_name_vi: (item["Nhóm thực phẩm"] ?? item.cat_name_vi ?? "").toString().trim(),
                             cat_name_en: (item["Food Category"] ?? item.cat_name_en ?? "").toString().trim(),
                             desc_vi: (item["Mô tả"] ?? item.desc_vi ?? "").toString().trim(),
-                            desc_en: (item["Description"] ?? item.desc_en ?? "").toString().trim(),
+                            desc_en: (item["Descriptors"] ?? item.desc_en ?? "").toString().trim(),
                             source_vi: (item["Nguồn"] ?? item["Source"] ?? item.source_vi ?? "").toString().trim(),
                             source_en: (item["Source"] ?? item["Nguồn"] ?? item.source_en ?? "").toString().trim()
                         };
@@ -1160,7 +1160,7 @@ function performSearch() {
                             <tr>
                                 <th style="width: 140px;">${isEn ? 'Food Cat. No.' : 'Mã nhóm thực phẩm'}</th>
                                 <th style="width: 240px;">${isEn ? 'Food Category' : 'Nhóm thực phẩm'}</th>
-                                <th>${isEn ? 'Description' : 'Mô tả'}</th>
+                                <th>${isEn ? 'Descriptors' : 'Mô tả'}</th>
                                 <th style="width: 210px;">${isEn ? 'Source' : 'Nguồn'}</th>
                             </tr>
                         </thead>
