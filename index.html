@@ -809,7 +809,15 @@
 
     // Tự động tải ngầm và ĐỒNG BỘ ĐIỀN ĐẦY file Excel ngay khi mở trang web
     window.addEventListener('DOMContentLoaded', () => {
-        const fileName = "vnadditivedb.xlsx"; 
+        const fileName = "vnadditivedb.xlsx?v=" + new Date().getTime();
+
+        // Hàm tìm sheet không phân biệt chữ hoa/thường hay dấu cách thừa
+        function getSheet(workbook, targetName, fallbackIndex) {
+            const foundName = workbook.SheetNames.find(
+                name => name.trim().toLowerCase() === targetName.toLowerCase()
+            );
+            return workbook.Sheets[foundName || workbook.SheetNames[fallbackIndex]];
+        }
 
         fetch(fileName)
             .then(response => {
@@ -820,69 +828,80 @@
                 const data = new Uint8Array(buffer);
                 const workbook = XLSX.read(data, { type: 'array' });
 
-                // --- ĐỌC SHEET 1: PHỤ GIA ---
-                const firstSheetName = workbook.SheetNames[0];
-                const worksheet = workbook.Sheets[firstSheetName];
-                var rawData = XLSX.utils.sheet_to_json(worksheet);
-                let lastIns = "", lastVi = "", lastEn = "";
-                
-                dataDatabase = rawData.map(item => {
-                    let ins = item.ins !== undefined ? String(item.ins).trim() : "";
-                    let vi = item.vietnamese_name !== undefined ? String(item.vietnamese_name).trim() : "";
-                    let en = item.english_name !== undefined ? String(item.english_name).trim() : "";
+                // --- 1. ĐỌC TAB "additive" ---
+                const sheetAdditive = getSheet(workbook, "additive", 0);
+                if (sheetAdditive) {
+                    const rawData = XLSX.utils.sheet_to_json(sheetAdditive);
+                    let lastIns = "", lastVi = "", lastEn = "";
 
-                    if (ins !== "") lastIns = ins; else ins = lastIns;
-                    if (vi !== "") lastVi = vi; else vi = lastVi;
-                    if (en !== "") lastEn = en; else en = lastEn;
+                    dataDatabase = rawData.map(item => {
+                        let ins = item.ins !== undefined ? String(item.ins).trim() : "";
+                        let vi = item.vietnamese_name !== undefined ? String(item.vietnamese_name).trim() : "";
+                        let en = item.english_name !== undefined ? String(item.english_name).trim() : "";
 
-                    return {
-                        ins: ins,
-                        vietnamese_name: vi,
-                        english_name: en,
-                        cat_no: item.cat_no !== undefined ? String(item.cat_no).trim() : "",
-                        ml: item.ml !== undefined ? String(item.ml).trim() : "",
-                        note: item.note !== undefined ? String(item.note).trim() : "",
-                        function_vi: item.function_vi !== undefined ? String(item.function_vi).trim() : "",
-                        function_en: item.function_en !== undefined ? String(item.function_en).trim() : "",
-                        cat_name_vi: item.cat_name_vi !== undefined ? String(item.cat_name_vi).trim() : "",
-                        cat_name_en: item.cat_name_en !== undefined ? String(item.cat_name_en).trim() : "",
-                        source_vi: item.source_vi !== undefined ? String(item.source_vi).trim() : "",
-                        source_en: item.source_en !== undefined ? String(item.source_en).trim() : ""
-                    };
-                });
-                console.log("Đã nạp dữ liệu Phụ gia (Sheet 1):", dataDatabase.length);
+                        if (ins !== "") lastIns = ins; else ins = lastIns;
+                        if (vi !== "") lastVi = vi; else vi = lastVi;
+                        if (en !== "") lastEn = en; else en = lastEn;
 
-                // --- ĐỌC SHEET 2: GHI CHÚ ---
-                if (workbook.SheetNames.length > 1) {
-                    const sheet2 = workbook.Sheets[workbook.SheetNames[1]];
-                    const rawNotes = XLSX.utils.sheet_to_json(sheet2);
-
-                    notesDatabase = rawNotes.map(item => ({
-                        note_code: item["Notes"] !== undefined ? String(item["Notes"]).trim() : "",
-                        note_en: item["Note text"] !== undefined ? String(item["Note text"]).trim() : "",
-                        note_vi: item["Giải thích ghi chú"] !== undefined ? String(item["Giải thích ghi chú"]).trim() : "",
-                        source: item["Source"] !== undefined ? String(item["Source"]).trim() : ""
-                    })).filter(n => n.note_code !== "");
-
-                    console.log("Đã nạp dữ liệu Ghi chú (Sheet 2):", notesDatabase.length);
+                        return {
+                            ins: ins,
+                            vietnamese_name: vi,
+                            english_name: en,
+                            cat_no: item.cat_no !== undefined ? String(item.cat_no).trim() : "",
+                            ml: item.ml !== undefined ? String(item.ml).trim() : "",
+                            note: item.note !== undefined ? String(item.note).trim() : "",
+                            function_vi: item.function_vi !== undefined ? String(item.function_vi).trim() : "",
+                            function_en: item.function_en !== undefined ? String(item.function_en).trim() : "",
+                            cat_name_vi: item.cat_name_vi !== undefined ? String(item.cat_name_vi).trim() : "",
+                            cat_name_en: item.cat_name_en !== undefined ? String(item.cat_name_en).trim() : "",
+                            source_vi: item.source_vi !== undefined ? String(item.source_vi).trim() : "",
+                            source_en: item.source_en !== undefined ? String(item.source_en).trim() : ""
+                        };
+                    });
+                    console.log("Đã nạp dữ liệu additive:", dataDatabase.length);
                 }
 
-                // --- ĐỌC SHEET 3: NHÓM THỰC PHẨM (Khớp 4 cột trên ảnh của bạn) ---
-                if (workbook.SheetNames.length > 2) {
-                    const sheet3 = workbook.Sheets[workbook.SheetNames[2]];
-                    const rawCats = XLSX.utils.sheet_to_json(sheet3);
+                // --- 2. ĐỌC TAB "note" ---
+                const sheetNote = getSheet(workbook, "note", 1);
+                if (sheetNote) {
+                    const rawNotes = XLSX.utils.sheet_to_json(sheetNote);
 
-                    categoriesDatabase = rawCats.map(item => ({
-                        cat_no: (item["Mã nhóm thực phẩm"] ?? item["Food Cat. No."] ?? item.cat_no ?? "").toString().trim(),
-                        cat_name_vi: (item["Nhóm thực phẩm"] ?? item.cat_name_vi ?? "").toString().trim(),
-                        cat_name_en: (item["Food Category"] ?? item.cat_name_en ?? "").toString().trim(),
-                        desc_vi: (item["Mô tả"] ?? item.desc_vi ?? "").toString().trim(),
-                        desc_en: (item["Description"] ?? item.desc_en ?? "").toString().trim(),
-                        source_vi: (item["Nguồn"] ?? item["Source"] ?? item.source_vi ?? "").toString().trim(),
-                        source_en: (item["Source"] ?? item["Nguồn"] ?? item.source_en ?? "").toString().trim()
-                    })).filter(c => c.cat_no !== "" || c.cat_name_vi !== "" || c.cat_name_en !== "");
+                    notesDatabase = rawNotes.map(rawItem => {
+                        const item = {};
+                        Object.keys(rawItem).forEach(k => { item[k.trim()] = rawItem[k]; });
 
-                    console.log("Đã nạp dữ liệu Nhóm thực phẩm (Sheet 3):", categoriesDatabase.length);
+                        return {
+                            note_code: item["Notes"] !== undefined ? String(item["Notes"]).trim() : "",
+                            note_en: item["Note text"] !== undefined ? String(item["Note text"]).trim() : "",
+                            note_vi: item["Giải thích ghi chú"] !== undefined ? String(item["Giải thích ghi chú"]).trim() : "",
+                            source: item["Source"] !== undefined ? String(item["Source"]).trim() : ""
+                        };
+                    }).filter(n => n.note_code !== "");
+
+                    console.log("Đã nạp dữ liệu note:", notesDatabase.length);
+                }
+
+                // --- 3. ĐỌC TAB "cat" ---
+                const sheetCat = getSheet(workbook, "cat", 2);
+                if (sheetCat) {
+                    const rawCats = XLSX.utils.sheet_to_json(sheetCat);
+
+                    categoriesDatabase = rawCats.map(rawItem => {
+                        const item = {};
+                        Object.keys(rawItem).forEach(k => { item[k.trim()] = rawItem[k]; });
+
+                        return {
+                            cat_no: (item["Mã nhóm thực phẩm"] ?? item["Food Cat. No."] ?? item.cat_no ?? "").toString().trim(),
+                            cat_name_vi: (item["Nhóm thực phẩm"] ?? item.cat_name_vi ?? "").toString().trim(),
+                            cat_name_en: (item["Food Category"] ?? item.cat_name_en ?? "").toString().trim(),
+                            desc_vi: (item["Mô tả"] ?? item.desc_vi ?? "").toString().trim(),
+                            desc_en: (item["Description"] ?? item.desc_en ?? "").toString().trim(),
+                            source_vi: (item["Nguồn"] ?? item["Source"] ?? item.source_vi ?? "").toString().trim(),
+                            source_en: (item["Source"] ?? item["Nguồn"] ?? item.source_en ?? "").toString().trim()
+                        };
+                    }).filter(c => c.cat_no !== "" || c.cat_name_vi !== "" || c.cat_name_en !== "");
+
+                    console.log("Đã nạp dữ liệu cat:", categoriesDatabase.length);
                 }
             })
             .catch(error => {
@@ -1760,6 +1779,534 @@ window.currentTab = window.currentTab || 'additive';
           if (suggestionsBox) suggestionsBox.style.display = 'none';
       };
   }
+</script>
+<!-- THẦN LONG PHƯƠNG ĐÔNG BƠI UỐN LƯỢN & NGỦ GẬT KHI BẤM VÀO SỪNG -->
+<style>
+  #dragon-horn-btn {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 46px;
+    height: 46px;
+    margin-left: -23px;
+    margin-top: -23px;
+    border-radius: 50%;
+    background: transparent;
+    border: 1.5px dashed transparent;
+    cursor: pointer;
+    z-index: 9991;
+    padding: 0;
+    outline: none;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+
+  #dragon-horn-btn:hover {
+    border-color: rgba(236, 201, 75, 0.85);
+    background-color: rgba(254, 252, 191, 0.18);
+  }
+</style>
+
+<canvas id="dragon-fish-canvas" aria-hidden="true" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9990;"></canvas>
+<button id="dragon-horn-btn" type="button" title="Nhấn vào sừng để ru ngủ / đánh thức Thần Long" aria-label="Bật tắt Thần Long"></button>
+
+<script>
+(function() {
+  const canvas = document.getElementById('dragon-fish-canvas');
+  const hornBtn = document.getElementById('dragon-horn-btn');
+  if (!canvas || !hornBtn) return;
+  const ctx = canvas.getContext('2d');
+
+  let width = canvas.width = window.innerWidth;
+  let height = canvas.height = window.innerHeight;
+
+  window.addEventListener('resize', () => {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+  });
+
+  const isMobile = () => window.innerWidth <= 768;
+  const getScale = () => isMobile() ? 0.65 : 0.88;
+
+  // Trạng thái: 'swimming' | 'sinking' | 'sleeping'
+  let state = 'swimming';
+  let isHoveringHorn = false;
+
+  const getSleepSpot = () => ({
+    x: isMobile() ? 95 : Math.min(165, width * 0.22),
+    y: height - (isMobile() ? 28 : 34)
+  });
+
+  // 32 đốt xương sống giúp thân rồng dài, thanh thoát và uốn chữ S mượt mà
+  const NUM_SEGMENTS = 32;
+  const spine = [];
+  const startX = width * 0.65;
+  const startY = height * 0.35;
+
+  for (let i = 0; i < NUM_SEGMENTS; i++) {
+    spine.push({ x: startX - i * 4.5, y: startY, angle: 0 });
+  }
+
+  // Cặp râu rồng 7 đốt
+  const whiskers = [
+    Array.from({ length: 7 }, () => ({ x: startX, y: startY })),
+    Array.from({ length: 7 }, () => ({ x: startX, y: startY }))
+  ];
+
+  const particles = [];
+  let heading = 0.2;
+  let speed = 1.7;
+  let targetX = width * 0.3;
+  let targetY = height * 0.5;
+  let mouseX = -9999, mouseY = -9999;
+  let tick = 0;
+
+  setInterval(() => {
+    if (state !== 'swimming') return;
+    const margin = 110;
+    targetX = margin + Math.random() * Math.max(140, width - margin * 2);
+    targetY = margin + Math.random() * Math.max(140, height - margin * 2);
+  }, 4000);
+
+  window.addEventListener('mousemove', (e) => {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+  });
+
+  hornBtn.addEventListener('mouseenter', () => { isHoveringHorn = true; });
+  hornBtn.addEventListener('mouseleave', () => { isHoveringHorn = false; });
+
+  hornBtn.addEventListener('click', () => {
+    if (state === 'swimming') {
+      state = 'sinking';
+      hornBtn.title = "Nhấn vào sừng để đánh thức Thần Long";
+    } else {
+      state = 'swimming';
+      heading = -Math.PI * 0.35;
+      speed = 2.6;
+      targetX = width * 0.55;
+      targetY = height * 0.28;
+      hornBtn.title = "Nhấn vào sừng để ru ngủ Thần Long";
+      for (let i = 0; i < 14; i++) {
+        spawnParticle(spine[0].x, spine[0].y, false);
+      }
+    }
+  });
+
+  function spawnParticle(x, y, isZzz) {
+    if (particles.length > 32) return;
+    particles.push({
+      x: x + (Math.random() - 0.5) * 8,
+      y: y - 4,
+      vx: isZzz ? 0.25 + Math.random() * 0.2 : (Math.random() - 0.5) * 0.5,
+      vy: isZzz ? -0.45 - Math.random() * 0.2 : -0.25 - Math.random() * 0.45,
+      life: 1,
+      size: isZzz ? 11 : (1.5 + Math.random() * 2.1),
+      gold: Math.random() > 0.4,
+      isZzz: isZzz
+    });
+  }
+
+  // Hàm chuẩn hóa góc xoay để rồng cua vòng cung rộng, không gập khúc
+  function steerTowards(currentAngle, desiredAngle, maxTurn) {
+    let diff = desiredAngle - currentAngle;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    if (diff > maxTurn) diff = maxTurn;
+    if (diff < -maxTurn) diff = -maxTurn;
+    return currentAngle + diff;
+  }
+
+  function update() {
+    const scale = getScale();
+    const segLen = 4.4 * scale;
+    const head = spine[0];
+
+    if (state === 'sleeping') {
+      tick += 0.03;
+      const spot = getSleepSpot();
+      const breathe = Math.sin(tick * 1.5) * 1.3 * scale;
+
+      head.x += (spot.x - head.x) * 0.08;
+      head.y += (spot.y + breathe - head.y) * 0.08;
+      head.angle = 0.1;
+
+      // Cuộn thân thành vòng tròn rồng nằm nghỉ ở chân trang
+      for (let i = 1; i < NUM_SEGMENTS; i++) {
+        const prev = spine[i - 1];
+        const curr = spine[i];
+        const curlAngle = -0.115 * i + Math.sin(tick + i * 0.2) * 0.03;
+        curr.angle = curlAngle;
+        curr.x = prev.x - Math.cos(curlAngle) * (segLen * 0.9);
+        curr.y = prev.y - Math.sin(curlAngle) * (segLen * 0.9);
+      }
+
+      if (Math.random() < 0.025) {
+        spawnParticle(head.x + 8 * scale, head.y - 8 * scale, true);
+      }
+    } else if (state === 'sinking') {
+      tick += 0.06;
+      const spot = getSleepSpot();
+      const dx = spot.x - head.x;
+      const dy = spot.y - head.y;
+      const dist = Math.hypot(dx, dy) || 1;
+
+      if (dist < 15) {
+        state = 'sleeping';
+        speed = 0;
+      } else {
+        const desiredAngle = Math.atan2(dy, dx);
+        heading = steerTowards(heading, desiredAngle, 0.07);
+        speed += (2.1 - speed) * 0.08;
+        head.x += Math.cos(heading) * speed;
+        head.y += Math.sin(heading) * speed;
+        head.angle = heading;
+      }
+
+      for (let i = 1; i < NUM_SEGMENTS; i++) {
+        const prev = spine[i - 1];
+        const curr = spine[i];
+        const angle = Math.atan2(prev.y - curr.y, prev.x - curr.x);
+        curr.angle = angle;
+        curr.x = prev.x - Math.cos(angle) * segLen;
+        curr.y = prev.y - Math.sin(angle) * segLen;
+      }
+    } else {
+      // Trạng thái 'swimming': Bay lượn hình sin uyển chuyển
+      tick += isHoveringHorn ? 0.035 : 0.075;
+
+      let goalX = targetX;
+      let goalY = targetY;
+
+      const mdx = head.x - mouseX;
+      const mdy = head.y - mouseY;
+      const mDist = Math.hypot(mdx, mdy);
+
+      // Né chuột mềm mại khi không rê vào sừng
+      if (!isHoveringHorn && mDist < 130 && mDist > 0) {
+        goalX = head.x + (mdx / mDist) * 180;
+        goalY = head.y + (mdy / mDist) * 180;
+        if (Math.random() < 0.35) spawnParticle(spine[16].x, spine[16].y, false);
+      }
+
+      const desiredAngle = Math.atan2(goalY - head.y, goalX - head.x);
+      const maxTurn = isHoveringHorn ? 0.02 : 0.048; // Giới hạn góc cua giúp rồng luôn uốn cong mềm
+      heading = steerTowards(heading, desiredAngle, maxTurn);
+
+      const targetSpeed = isHoveringHorn ? 0.45 : (mDist < 130 ? 3.1 : 1.85);
+      speed += (targetSpeed - speed) * 0.06;
+
+      // Nhịp uốn sóng tự nhiên của thân rồng
+      const waveOffset = Math.sin(tick * 1.35) * (isHoveringHorn ? 0.05 : 0.26);
+      const moveAngle = heading + waveOffset;
+
+      head.x += Math.cos(moveAngle) * speed;
+      head.y += Math.sin(moveAngle) * speed;
+      head.angle = moveAngle;
+
+      // Giữ rồng không bay ra ngoài mép màn hình
+      const pad = 50;
+      if (head.x < pad) targetX = width * 0.6;
+      if (head.x > width - pad) targetX = width * 0.4;
+      if (head.y < pad) targetY = height * 0.6;
+      if (head.y > height - pad) targetY = height * 0.4;
+
+      for (let i = 1; i < NUM_SEGMENTS; i++) {
+        const prev = spine[i - 1];
+        const curr = spine[i];
+        const angle = Math.atan2(prev.y - curr.y, prev.x - curr.x);
+        curr.angle = angle;
+        curr.x = prev.x - Math.cos(angle) * segLen;
+        curr.y = prev.y - Math.sin(angle) * segLen;
+      }
+
+      if (Math.random() < 0.16) {
+        const tail = spine[NUM_SEGMENTS - 1];
+        spawnParticle(tail.x, tail.y, false);
+      }
+    }
+
+    // Cập nhật cặp râu rồng dài bay lượn
+    [-1, 1].forEach((side, idx) => {
+      const wChain = whiskers[idx];
+      const rootAngle = head.angle + side * 0.35;
+      wChain[0].x = head.x + Math.cos(rootAngle) * (11 * scale);
+      wChain[0].y = head.y + Math.sin(rootAngle) * (11 * scale);
+
+      for (let j = 1; j < wChain.length; j++) {
+        const p = wChain[j - 1];
+        const c = wChain[j];
+        const driftAngle = head.angle + Math.PI + side * (0.42 + Math.sin(tick + j * 0.55) * 0.25);
+        const targetWx = p.x + Math.cos(driftAngle) * (5.2 * scale);
+        const targetWy = p.y + Math.sin(driftAngle) * (5.2 * scale);
+        c.x += (targetWx - c.x) * 0.32;
+        c.y += (targetWy - c.y) * 0.32;
+      }
+    });
+
+    // Cập nhật vị trí nút bấm ngay trên cặp sừng rồng
+    const hornCenterX = head.x - Math.cos(head.angle) * (5 * scale);
+    const hornCenterY = head.y - Math.sin(head.angle) * (5 * scale);
+    hornBtn.style.transform = `translate3d(${hornCenterX}px, ${hornCenterY}px, 0)`;
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life -= p.isZzz ? 0.015 : 0.022;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+  }
+
+  // Hàm vẽ 1 chân rồng có khớp gối và 3 móng vuốt vàng
+  function drawDragonLeg(anchor, side, phaseOffset, scale) {
+    const stride = state === 'sleeping' ? -0.35 : Math.sin(tick * 1.35 + phaseOffset) * 0.45;
+    const hipAngle = anchor.angle + side * (Math.PI * 0.55) + stride * 0.5;
+    const kneeX = anchor.x + Math.cos(hipAngle) * (10 * scale);
+    const kneeY = anchor.y + Math.sin(hipAngle) * (10 * scale);
+
+    // Cẳng chân gập ngược về sau theo dáng rồng bay
+    const shinAngle = anchor.angle + Math.PI + side * 0.45 + stride * 0.4;
+    const footX = kneeX + Math.cos(shinAngle) * (10 * scale);
+    const footY = kneeY + Math.sin(shinAngle) * (10 * scale);
+
+    // Đùi & cẳng chân
+    ctx.beginPath();
+    ctx.moveTo(anchor.x, anchor.y);
+ctx.moveTo(anchor.x, anchor.y);
+    ctx.lineTo(kneeX, kneeY);
+    ctx.lineTo(footX, footY);
+    ctx.strokeStyle = '#9B2352';
+    ctx.lineWidth = 3.2 * scale;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    // 3 móng vuốt vàng kim ở bàn chân
+    [-0.35, 0, 0.35].forEach(clawSpread => {
+      const clawAngle = shinAngle + clawSpread;
+      ctx.beginPath();
+      ctx.moveTo(footX, footY);
+      ctx.lineTo(footX + Math.cos(clawAngle) * (4.5 * scale), footY + Math.sin(clawAngle) * (4.5 * scale));
+      ctx.strokeStyle = '#ECC94B';
+      ctx.lineWidth = 1.4 * scale;
+      ctx.stroke();
+    });
+  }
+
+  // Hàm vẽ đường bao thân mượt qua các trung điểm (không bị gãy khúc)
+  function traceSmoothCurve(points) {
+    if (points.length < 2) return;
+    const firstPt = points.at(0);
+    ctx.lineTo(firstPt.x, firstPt.y);
+    for (let i = 1; i < points.length - 1; i++) {
+      const midX = (points[i].x + points[i + 1].x) / 2;
+      const midY = (points[i].y + points[i + 1].y) / 2;
+      ctx.quadraticCurveTo(points[i].x, points[i].y, midX, midY);
+    }
+    const lastPt = points.at(-1);
+    ctx.lineTo(lastPt.x, lastPt.y);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, width, height);
+    const scale = getScale();
+
+    // 1. Đốm linh khí & chữ z khi ngủ
+    particles.forEach(p => {
+      if (p.isZzz) {
+        ctx.font = `600 ${Math.round(p.size * scale)}px system-ui, sans-serif`;
+        ctx.fillStyle = `rgba(179, 54, 101, ${p.life * 0.75})`;
+        ctx.fillText('z', p.x, p.y);
+      } else {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * scale, 0, Math.PI * 2);
+        ctx.fillStyle = p.gold
+          ? `rgba(236, 201, 75, ${p.life * 0.65})`
+          : `rgba(206, 74, 126, ${p.life * 0.5})`;
+        ctx.fill();
+      }
+    });
+
+    // 2. Vẽ 4 chân rồng có móng vuốt (ở đốt vai số 7 và đốt hông số 19)
+    const frontAnchor = spine.at(7);
+    const backAnchor = spine.at(19);
+    drawDragonLeg(frontAnchor, -1, 0, scale);
+    drawDragonLeg(frontAnchor, 1, Math.PI, scale);
+    drawDragonLeg(backAnchor, -1, Math.PI * 0.5, scale);
+    drawDragonLeg(backAnchor, 1, Math.PI * 1.5, scale);
+
+    // 3. Vẽ chùm lửa đuôi rồng ở đốt cuối
+    const tailBase = spine.at(-1);
+    [-0.32, 0, 0.32].forEach((spread, idx) => {
+      const len = (idx === 1 ? 26 : 19) * scale;
+      const wave = Math.sin(tick * 1.6 - idx * 0.6) * (state === 'sleeping' ? 0.06 : 0.28);
+      const tailAngle = tailBase.angle + Math.PI + spread + wave;
+      const endX = tailBase.x + Math.cos(tailAngle) * len;
+      const endY = tailBase.y + Math.sin(tailAngle) * len;
+      const cpX = tailBase.x + Math.cos(tailBase.angle + Math.PI + spread * 0.5) * (len * 0.55);
+      const cpY = tailBase.y + Math.sin(tailBase.angle + Math.PI + spread * 0.5) * (len * 0.55);
+
+      const tGrad = ctx.createLinearGradient(tailBase.x, tailBase.y, endX, endY);
+      tGrad.addColorStop(0, 'rgba(206, 74, 126, 0.9)');
+      tGrad.addColorStop(0.5, 'rgba(236, 201, 75, 0.7)');
+      tGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+      ctx.beginPath();
+      ctx.moveTo(tailBase.x, tailBase.y);
+      ctx.quadraticCurveTo(cpX, cpY, endX, endY);
+      ctx.lineWidth = (idx === 1 ? 3.8 : 2.4) * scale;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = tGrad;
+      ctx.stroke();
+    });
+
+    // 4. Vẽ thân rồng thuôn dài mượt mà
+    const leftPts = [];
+    const rightPts = [];
+    for (let i = 1; i < NUM_SEGMENTS; i++) {
+      const t = i / (NUM_SEGMENTS - 1);
+      const radius = ((1 - Math.pow(t, 0.85)) * 5.2 + 1.2) * scale;
+      const s = spine[i];
+      leftPts.push({
+        x: s.x + Math.cos(s.angle - Math.PI / 2) * radius,
+        y: s.y + Math.sin(s.angle - Math.PI / 2) * radius
+      });
+      rightPts.push({
+        x: s.x + Math.cos(s.angle + Math.PI / 2) * radius,
+        y: s.y + Math.sin(s.angle + Math.PI / 2) * radius
+      });
+    }
+
+    const head = spine.at(0);
+    const neck = spine.at(1);
+    const bodyGrad = ctx.createLinearGradient(head.x, head.y, tailBase.x, tailBase.y);
+    bodyGrad.addColorStop(0, '#9B2352');
+    bodyGrad.addColorStop(0.5, '#CE4A7E');
+    bodyGrad.addColorStop(0.85, '#E57A9E');
+    bodyGrad.addColorStop(1, '#ECC94B');
+
+    ctx.beginPath();
+    ctx.moveTo(neck.x, neck.y);
+    traceSmoothCurve(leftPts);
+    traceSmoothCurve(rightPts.slice().reverse());
+    ctx.closePath();
+    ctx.fillStyle = bodyGrad;
+    ctx.shadowColor = 'rgba(155, 35, 82, 0.25)';
+    ctx.shadowBlur = 8;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // 5. Vẽ dải vây gai rồng ánh kim chạy dọc sống lưng
+    for (let i = 3; i < NUM_SEGMENTS - 3; i += 2) {
+      const s = spine[i];
+      const spikeLen = (4.5 - (i / NUM_SEGMENTS) * 2.5) * scale;
+      const tipX = s.x - Math.cos(s.angle) * spikeLen;
+      const tipY = s.y - Math.sin(s.angle) * spikeLen;
+
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 1.5 * scale, 0, Math.PI * 2);
+      ctx.fillStyle = '#FAF089';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(tipX, tipY);
+      ctx.strokeStyle = 'rgba(236, 201, 75, 0.85)';
+      ctx.lineWidth = 1.4 * scale;
+      ctx.stroke();
+    }
+
+    // 6. Vẽ cặp râu rồng dài uốn lượn
+    whiskers.forEach(wChain => {
+      const wRoot = wChain.at(0);
+      ctx.beginPath();
+      ctx.moveTo(wRoot.x, wRoot.y);
+      for (let j = 1; j < wChain.length; j++) {
+        ctx.lineTo(wChain[j].x, wChain[j].y);
+      }
+      ctx.strokeStyle = 'rgba(214, 158, 46, 0.9)';
+      ctx.lineWidth = 1.3 * scale;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    });
+
+    // 7. Vẽ đầu rồng có bờm xòe, mõm rồng, sừng hươu phân nhánh và mắt ngọc bích
+    ctx.save();
+    ctx.translate(head.x, head.y);
+    ctx.rotate(head.angle);
+
+    // Bờm rồng hồng sen xòe sau gáy
+    [-1, 1].forEach(side => {
+      ctx.beginPath();
+      ctx.moveTo(-2 * scale, side * 4 * scale);
+      ctx.quadraticCurveTo(-8 * scale, side * 12 * scale, -13 * scale, side * 7 * scale);
+      ctx.quadraticCurveTo(-8 * scale, side * 5 * scale, -4 * scale, side * 2 * scale);
+      ctx.fillStyle = '#F687B3';
+      ctx.fill();
+    });
+
+    // Khối đầu & mõm rồng thuôn dài
+    ctx.beginPath();
+    ctx.moveTo(14 * scale, -2.5 * scale);
+    ctx.lineTo(14 * scale, 2.5 * scale);
+    ctx.lineTo(4 * scale, 6.2 * scale);
+    ctx.lineTo(-5 * scale, 5.2 * scale);
+    ctx.lineTo(-5 * scale, -5.2 * scale);
+    ctx.lineTo(4 * scale, -6.2 * scale);
+    ctx.closePath();
+    ctx.fillStyle = '#9B2352';
+    ctx.fill();
+
+    // Sống mũi vàng kim
+    ctx.beginPath();
+    ctx.moveTo(2 * scale, 0);
+    ctx.lineTo(13 * scale, 0);
+    ctx.strokeStyle = '#ECC94B';
+    ctx.lineWidth = 1.4 * scale;
+    ctx.stroke();
+
+    // Cặp sừng hươu phân nhánh màu vàng & đôi mắt rồng
+    [-1, 1].forEach(side => {
+      const hornColor = isHoveringHorn ? '#FAF089' : '#ECC94B';
+      ctx.strokeStyle = hornColor;
+      ctx.lineWidth = (isHoveringHorn ? 2.4 : 1.9) * scale;
+      ctx.lineCap = 'round';
+
+      ctx.beginPath();
+      ctx.moveTo(-2 * scale, side * 4 * scale);
+      ctx.lineTo(-15 * scale, side * 10 * scale);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-8 * scale, side * 6.8 * scale);
+      ctx.lineTo(-11 * scale, side * 12.5 * scale);
+      ctx.stroke();
+
+      if (state === 'sleeping') {
+        ctx.beginPath();
+        ctx.arc(3 * scale, side * 3.8 * scale, 1.8 * scale, -0.7, 0.7);
+        ctx.strokeStyle = '#FAF089';
+        ctx.lineWidth = 1.2 * scale;
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(3 * scale, side * 3.8 * scale, 1.8 * scale, 0, Math.PI * 2);
+        ctx.fillStyle = '#48BB78';
+        ctx.fill();
+      }
+    });
+
+    ctx.restore();
+  }
+
+  function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  loop();
+})();
 </script>
 </body>
 </html>
