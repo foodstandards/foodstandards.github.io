@@ -1780,7 +1780,7 @@ window.currentTab = window.currentTab || 'additive';
       };
   }
 </script>
-<!-- THẦN LONG PHƯƠNG ĐÔNG: BƠI LƯỢN, BAY QUANH LOTI TỎA CỰC QUANG & NGỦ GẬT -->
+<!-- AXOLOTL: BƠI LƯỢN, BAY QUANH LOTI TỎA CỰC QUANG & NGỦ GẬT -->
 <style>
   #dragon-horn-btn {
     position: fixed;
@@ -1807,7 +1807,7 @@ window.currentTab = window.currentTab || 'additive';
 </style>
 
 <canvas id="dragon-fish-canvas" aria-hidden="true" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9990;"></canvas>
-<button id="dragon-horn-btn" type="button" title="Nhấn vào sừng để ru ngủ / đánh thức Thần Long" aria-label="Bật tắt Thần Long"></button>
+<button id="dragon-horn-btn" type="button" title="Nhấn vào sừng để ru ngủ / đánh thức Axolotl" aria-label="Bật tắt Axolotl"></button>
 
 <script>
 (function() {
@@ -1912,14 +1912,14 @@ window.currentTab = window.currentTab || 'additive';
     if (state === 'swimming' || state === 'orbiting') {
       state = 'sinking';
       orbitEndTime = 0;
-      hornBtn.title = "Nhấn vào sừng để đánh thức Thần Long";
+      hornBtn.title = "Nhấn vào sừng để đánh thức Axolotl";
     } else {
       state = 'swimming';
       heading = -Math.PI * 0.35;
       speed = 2.6;
       targetX = width * 0.55;
       targetY = height * 0.28;
-      hornBtn.title = "Nhấn vào sừng để ru ngủ Thần Long";
+      hornBtn.title = "Nhấn vào sừng để ru ngủ Axolotl";
       for (let i = 0; i < 14; i++) {
         spawnParticle(spine[0].x, spine[0].y, 'gold');
       }
@@ -2451,7 +2451,7 @@ const s = spine[i];
   loop();
 })();
 </script>
-<!-- THẦN LONG <-> CHIẾN THẦN 3D RED VELVET VIỀN BẠC (BẢN CHUẨN KHÔNG LỖI) -->
+<!-- AXOLOTL <-> CHIẾN THẦN 3D RED VELVET VIỀN BẠC (BẢN CHUẨN KHÔNG LỖI) -->
 <style>
   #dragon-horn-btn {
     position: fixed;
@@ -2477,7 +2477,7 @@ const s = spine[i];
 </style>
 
 <canvas id="dragon-fish-canvas" aria-hidden="true" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9990;"></canvas>
-<button id="dragon-horn-btn" type="button" title="Nhấn vào sừng để ru ngủ / đánh thức Thần Long" aria-label="Bật tắt Thần Long"></button>
+<button id="dragon-horn-btn" type="button" title="Nhấn vào sừng để ru ngủ / đánh thức Axolotl" aria-label="Bật tắt Axololt"></button>
 
 <script>
 (function() {
@@ -2507,7 +2507,7 @@ const s = spine[i];
   let auroraAlpha = 0;
 
   let morphStartTime = 0;
-  const MORPH_DURATION = 1600; // Biến hình 1.6 giây (cả lúc hóa Chiến Thần và hóa lại Thần Long)
+  const MORPH_DURATION = 1600; // Biến hình 1.6 giây (cả lúc hóa Chiến Thần và hóa lại Axolotl)
   const HOLD_DURATION = 4000;  // Giữ hình Chiến Thần 4 giây
   let morphProgress = 0;
   let warGodEndTime = 0;
@@ -2743,14 +2743,14 @@ const s = spine[i];
     if (state === 'swimming' || state === 'orbiting') {
       state = 'sinking';
       orbitEndTime = 0;
-      hornBtn.title = "Nhấn vào sừng để đánh thức Thần Long";
+      hornBtn.title = "Nhấn vào sừng để đánh thức Axolotl";
     } else if (state === 'sleeping' || state === 'sinking') {
       state = 'swimming';
       heading = -Math.PI * 0.35;
       speed = 2.6;
       targetX = width * 0.55;
       targetY = height * 0.28;
-      hornBtn.title = "Nhấn vào sừng để ru ngủ Thần Long";
+      hornBtn.title = "Nhấn vào sừng để ru ngủ Axolotl";
       const head = spine.at(0);
       for (let i = 0; i < 14; i++) spawnParticle(head.x, head.y, 'gold');
     }
