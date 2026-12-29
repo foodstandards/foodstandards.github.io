@@ -3256,7 +3256,8 @@ if (orbitEndTime > 0 && Date.now() > orbitEndTime && !isHoveringHorn) {
           ctx.lineWidth = 0.9 * s;
           ctx.stroke();
 
-          ctx.restore();
+          
+ctx.restore();
         }
 
         for (let i = 0; i < 11; i++) {
@@ -3282,14 +3283,20 @@ if (orbitEndTime > 0 && Date.now() > orbitEndTime && !isHoveringHorn) {
           ctx.restore();
         }
 
+        const ridgeMidX = spanNow * 0.34 * wingT;
+        const ridgeMidY = -spanNow * 0.23 * wingT - 8 * s * wingT;
+        const ridgeTipX = spanNow * 0.64 * wingT;
+        const ridgeTipY = -spanNow * 0.365 * wingT;
+
         ctx.beginPath();
-        ctx.moveTo(-4 * s, -6 * s);
-        ctx.quadraticCurveTo(spanNow * 0.32, -48 * s * wingT, spanNow * 0.62, -18 * s * wingT);
-        ctx.quadraticCurveTo(spanNow * 0.35, -14 * s * wingT, 6 * s, 14 * s * wingT);
-ctx.closePath();
-        ctx.fillStyle = createRedVelvetGradient(0, -35 * s, spanNow * 0.55, 15 * s);
+        ctx.moveTo(-2 * s, -8 * s);
+        ctx.quadraticCurveTo(ridgeMidX * 0.55, ridgeMidY - 6 * s * wingT, ridgeMidX, ridgeMidY);
+        ctx.lineTo(ridgeTipX, ridgeTipY);
+        ctx.quadraticCurveTo(ridgeMidX * 0.85, ridgeMidY + 18 * s * wingT, 6 * s, 12 * s * wingT);
+        ctx.closePath();
+        ctx.fillStyle = createRedVelvetGradient(0, ridgeTipY, ridgeTipX, 12 * s);
         ctx.fill();
-        ctx.strokeStyle = createSilverMetalGradient(0, -35 * s, spanNow * 0.6, 15 * s);
+        ctx.strokeStyle = createSilverMetalGradient(0, ridgeTipY, ridgeTipX, 12 * s);
         ctx.lineWidth = 2 * s;
         ctx.stroke();
 
