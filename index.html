@@ -1833,14 +1833,13 @@ window.currentTab = window.currentTab || 'additive';
   let isHoveringHorn = false;
   let orbitAngle = 0;
   let orbitEndTime = 0;
-  let auroraAlpha = 0; // Độ đậm nhạt của ánh sáng cực quang (0 -> 1)
+  let auroraAlpha = 0;
 
   const getSleepSpot = () => ({
     x: isMobile() ? 95 : Math.min(165, width * 0.22),
     y: height - (isMobile() ? 28 : 34)
   });
 
-  // Lấy tâm nút Loti để bay vòng quanh chính xác trên mọi kích thước màn hình
   function getLotiCenter() {
     if (lotiBtn) {
       const rect = lotiBtn.getBoundingClientRect();
@@ -1883,17 +1882,16 @@ window.currentTab = window.currentTab || 'additive';
   let mouseX = -9999, mouseY = -9999;
   let tick = 0;
 
-  // Đổi hướng bơi & thỉnh thoảng kích hoạt bay quanh Loti
+  // Đổi hướng bơi & ngẫu nhiên bay tới lượn quanh Loti
   setInterval(() => {
     if (state !== 'swimming') return;
 
-    // 30% cơ hội bay tới lượn vòng quanh Loti và tỏa cực quang
     if (Math.random() < 0.30) {
       const loti = getLotiCenter();
-      const head = spine.at(0);
+      const head = spine[0];
       state = 'orbiting';
       orbitAngle = Math.atan2(head.y - loti.y, head.x - loti.x);
-      orbitEndTime = Date.now() + (6000 + Math.random() * 2500); // Bay quanh 6 - 8.5 giây
+      orbitEndTime = 0; // Chỉ bắt đầu đếm giờ khi đã bay áp sát Loti
       return;
     }
 
@@ -1913,6 +1911,7 @@ window.currentTab = window.currentTab || 'additive';
   hornBtn.addEventListener('click', () => {
     if (state === 'swimming' || state === 'orbiting') {
       state = 'sinking';
+      orbitEndTime = 0;
       hornBtn.title = "Nhấn vào sừng để đánh thức Thần Long";
     } else {
       state = 'swimming';
@@ -1922,20 +1921,19 @@ window.currentTab = window.currentTab || 'additive';
       targetY = height * 0.28;
       hornBtn.title = "Nhấn vào sừng để ru ngủ Thần Long";
       for (let i = 0; i < 14; i++) {
-        spawnParticle(spine.at(0).x, spine.at(0).y, 'gold');
+        spawnParticle(spine[0].x, spine[0].y, 'gold');
       }
     }
   });
 
-  // type: 'gold' | 'aurora' | 'zzz'
   function spawnParticle(x, y, type) {
     if (particles.length > 55) return;
     const auroraColors = [
-      'rgba(72, 187, 120,',  // Ngọc lục bảo
-      'rgba(56, 178, 172,',  // Xanh lơ cực quang
-      'rgba(129, 230, 217,', // Xanh băng sáng
-      'rgba(237, 100, 166,', // Hồng sen
-      'rgba(183, 148, 244,'  // Tím cực quang
+      'rgba(72, 187, 120,',
+      'rgba(56, 178, 172,',
+      'rgba(129, 230, 217,',
+      'rgba(237, 100, 166,',
+      'rgba(183, 148, 244,'
     ];
     particles.push({
       x: x + (Math.random() - 0.5) * 10,
@@ -1963,13 +1961,17 @@ window.currentTab = window.currentTab || 'additive';
   function update() {
     const scale = getScale();
     const segLen = 4.4 * scale;
-    const head = spine.at(0);
+    const head = spine[0];
 
-    // Tăng/giảm độ sáng cực quang mượt mà
-    if (state === 'orbiting') {
-      auroraAlpha = Math.min(1, auroraAlpha + 0.025);
+    const loti = getLotiCenter();
+    const distToLoti = Math.hypot(head.x - loti.x, head.y - loti.y);
+    // Chỉ tính là đang lượn quanh khi đầu rồng đã bay tới sát vòng quỹ đạo của Loti
+    const isActuallyOrbiting = (state === 'orbiting' && distToLoti <= loti.radius + 45);
+
+    if (isActuallyOrbiting) {
+      auroraAlpha = Math.min(1, auroraAlpha + 0.03);
     } else {
-      auroraAlpha = Math.max(0, auroraAlpha - 0.025);
+      auroraAlpha = Math.max(0, auroraAlpha - 0.035);
     }
 
     if (state === 'sleeping') {
@@ -2021,12 +2023,12 @@ window.currentTab = window.currentTab || 'additive';
         curr.y = prev.y - Math.sin(angle) * segLen;
       }
     } else if (state === 'orbiting') {
-      // Trạng thái bay vòng tròn quanh Loti và tỏa ánh sáng cực quang
       tick += isHoveringHorn ? 0.04 : 0.085;
-      const loti = getLotiCenter();
-      const distToLoti = Math.hypot(head.x - loti.x, head.y - loti.y);
 
-      // Tiến góc quay đều quanh Loti
+      if (isActuallyOrbiting && orbitEndTime === 0) {
+        orbitEndTime = Date.now() + (6000 + Math.random() * 2500);
+      }
+
       const angularSpeed = isHoveringHorn ? 0.015 : 0.042;
       orbitAngle += angularSpeed;
 
@@ -2052,20 +2054,19 @@ window.currentTab = window.currentTab || 'additive';
         curr.y = prev.y - Math.sin(angle) * segLen;
       }
 
-      // Tỏa hạt sáng cực quang dọc thân rồng
-      if (Math.random() < 0.65) {
+      if (isActuallyOrbiting && Math.random() < 0.65) {
         const randSeg = spine[Math.floor(Math.random() * NUM_SEGMENTS)];
         spawnParticle(randSeg.x, randSeg.y, 'aurora');
       }
 
-      // Hết thời gian lượn vòng thì tự nhiên bay ra ngoài
-      if (Date.now() > orbitEndTime && !isHoveringHorn) {
+      if (orbitEndTime > 0 && Date.now() > orbitEndTime && !isHoveringHorn) {
         state = 'swimming';
+        orbitEndTime = 0;
         targetX = width * (0.25 + Math.random() * 0.45);
         targetY = height * (0.2 + Math.random() * 0.45);
       }
     } else {
-      // Trạng thái 'swimming': Bay lượn hình sin tự do
+      // Trạng thái 'swimming'
       tick += isHoveringHorn ? 0.035 : 0.075;
 
       let goalX = targetX;
@@ -2077,12 +2078,12 @@ window.currentTab = window.currentTab || 'additive';
 
       if (!isHoveringHorn && mDist < 130 && mDist > 0) {
         goalX = head.x + (mdx / mDist) * 180;
-goalY = head.y + (mdy / mDist) * 180;
+        goalY = head.y + (mdy / mDist) * 180;
         if (Math.random() < 0.35) spawnParticle(spine[16].x, spine[16].y, 'gold');
       }
 
       const desiredAngle = Math.atan2(goalY - head.y, goalX - head.x);
-      const maxTurn = isHoveringHorn ? 0.02 : 0.048;
+const maxTurn = isHoveringHorn ? 0.02 : 0.048;
       heading = steerTowards(heading, desiredAngle, maxTurn);
 
       const targetSpeed = isHoveringHorn ? 0.45 : (mDist < 130 ? 3.1 : 1.85);
@@ -2111,7 +2112,7 @@ goalY = head.y + (mdy / mDist) * 180;
       }
 
       if (Math.random() < 0.16) {
-        const tail = spine.at(-1);
+        const tail = spine[NUM_SEGMENTS - 1];
         spawnParticle(tail.x, tail.y, 'gold');
       }
     }
@@ -2148,7 +2149,7 @@ goalY = head.y + (mdy / mDist) * 180;
     }
   }
 
-  // Hàm vẽ dải ánh sáng cực quang quanh Loti và thân rồng
+  // Vẽ ánh sáng cực quang tan mờ mềm mại (không có đường viền tròn cứng)
   function drawAuroraEffect(scale) {
     if (auroraAlpha <= 0.01) return;
     const loti = getLotiCenter();
@@ -2156,12 +2157,12 @@ goalY = head.y + (mdy / mDist) * 180;
 
     ctx.save();
 
-    // 1. Vầng hào quang cực quang lan tỏa quanh Loti
-    const haloRadius = loti.radius + 36 * scale;
-    const haloGrad = ctx.createRadialGradient(loti.x, loti.y, loti.radius * 0.55, loti.x, loti.y, haloRadius);
-    haloGrad.addColorStop(0, `rgba(72, 187, 120, ${0.18 * auroraAlpha})`);
-    haloGrad.addColorStop(0.45, `rgba(56, 178, 172, ${0.24 * auroraAlpha})`);
-    haloGrad.addColorStop(0.75, `rgba(206, 74, 126, ${0.18 * auroraAlpha})`);
+    // 1. Vầng hào quang cực quang lan tỏa êm dịu quanh Loti
+    const haloRadius = loti.radius + 42 * scale;
+    const haloGrad = ctx.createRadialGradient(loti.x, loti.y, loti.radius * 0.5, loti.x, loti.y, haloRadius);
+    haloGrad.addColorStop(0, `rgba(72, 187, 120, ${0.16 * auroraAlpha})`);
+    haloGrad.addColorStop(0.45, `rgba(56, 178, 172, ${0.22 * auroraAlpha})`);
+    haloGrad.addColorStop(0.75, `rgba(206, 74, 126, ${0.16 * auroraAlpha})`);
     haloGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
 
     ctx.beginPath();
@@ -2169,13 +2170,13 @@ goalY = head.y + (mdy / mDist) * 180;
     ctx.fillStyle = haloGrad;
     ctx.fill();
 
-    // 2. Dải lụa cực quang đa sắc xoay quanh vòng bay
+    // 2. Dải sương cực quang đa sắc xoay nhẹ
     const ringColors = [
-      `rgba(72, 187, 120, ${0.55 * auroraAlpha})`,
-      `rgba(56, 178, 172, ${0.60 * auroraAlpha})`,
-      `rgba(183, 148, 244, ${0.50 * auroraAlpha})`,
-      `rgba(237, 100, 166, ${0.55 * auroraAlpha})`,
-      `rgba(72, 187, 120, ${0.55 * auroraAlpha})`
+      `rgba(72, 187, 120, ${0.45 * auroraAlpha})`,
+      `rgba(56, 178, 172, ${0.50 * auroraAlpha})`,
+      `rgba(183, 148, 244, ${0.42 * auroraAlpha})`,
+      `rgba(237, 100, 166, ${0.45 * auroraAlpha})`,
+      `rgba(72, 187, 120, ${0.45 * auroraAlpha})`
     ];
 
     let ringStroke;
@@ -2190,17 +2191,13 @@ goalY = head.y + (mdy / mDist) * 180;
     ctx.beginPath();
     ctx.arc(loti.x, loti.y, loti.radius, 0, Math.PI * 2);
     ctx.strokeStyle = ringStroke;
-    ctx.lineWidth = 14 * scale;
-    ctx.filter = 'blur(6px)';
-    ctx.stroke();
-
-    ctx.filter = 'none';
-    ctx.lineWidth = 3 * scale;
+    ctx.lineWidth = 20 * scale;
+    ctx.filter = 'blur(11px)';
     ctx.stroke();
 
     // 3. Dải cực quang bám theo thân rồng
-    const head = spine.at(0);
-    const tail = spine.at(-1);
+    const head = spine[0];
+    const tail = spine[NUM_SEGMENTS - 1];
     const bodyAurora = ctx.createLinearGradient(head.x, head.y, tail.x, tail.y);
     bodyAurora.addColorStop(0, `rgba(129, 230, 217, ${0.55 * auroraAlpha})`);
     bodyAurora.addColorStop(0.5, `rgba(72, 187, 120, ${0.45 * auroraAlpha})`);
@@ -2214,7 +2211,7 @@ goalY = head.y + (mdy / mDist) * 180;
     ctx.strokeStyle = bodyAurora;
     ctx.lineWidth = 16 * scale;
     ctx.lineCap = 'round';
-    ctx.filter = 'blur(5px)';
+    ctx.filter = 'blur(6px)';
     ctx.stroke();
 
     ctx.restore();
@@ -2253,14 +2250,13 @@ goalY = head.y + (mdy / mDist) * 180;
 
   function traceSmoothCurve(points) {
     if (points.length < 2) return;
-    const firstPt = points.at(0);
-    ctx.lineTo(firstPt.x, firstPt.y);
+    ctx.lineTo(points[0].x, points[0].y);
     for (let i = 1; i < points.length - 1; i++) {
       const midX = (points[i].x + points[i + 1].x) / 2;
       const midY = (points[i].y + points[i + 1].y) / 2;
       ctx.quadraticCurveTo(points[i].x, points[i].y, midX, midY);
     }
-    const lastPt = points.at(-1);
+    const lastPt = points[points.length - 1];
     ctx.lineTo(lastPt.x, lastPt.y);
   }
 
@@ -2268,10 +2264,8 @@ goalY = head.y + (mdy / mDist) * 180;
     ctx.clearRect(0, 0, width, height);
     const scale = getScale();
 
-    // 0. Vẽ dải ánh sáng cực quang phía sau rồng & quanh Loti
     drawAuroraEffect(scale);
 
-    // 1. Đốm linh khí, hạt cực quang & chữ z khi ngủ
     particles.forEach(p => {
       if (p.type === 'zzz') {
         ctx.font = `600 ${Math.round(p.size * scale)}px system-ui, sans-serif`;
@@ -2285,16 +2279,14 @@ goalY = head.y + (mdy / mDist) * 180;
       }
     });
 
-    // 2. Vẽ 4 chân rồng có móng vuốt
-    const frontAnchor = spine.at(7);
-    const backAnchor = spine.at(19);
+    const frontAnchor = spine[7];
+    const backAnchor = spine[19];
     drawDragonLeg(frontAnchor, -1, 0, scale);
     drawDragonLeg(frontAnchor, 1, Math.PI, scale);
     drawDragonLeg(backAnchor, -1, Math.PI * 0.5, scale);
     drawDragonLeg(backAnchor, 1, Math.PI * 1.5, scale);
 
-    // 3. Vẽ chùm lửa đuôi rồng
-    const tailBase = spine.at(-1);
+    const tailBase = spine[NUM_SEGMENTS - 1];
     [-0.32, 0, 0.32].forEach((spread, idx) => {
       const len = (idx === 1 ? 26 : 19) * scale;
       const wave = Math.sin(tick * 1.6 - idx * 0.6) * (state === 'sleeping' ? 0.06 : 0.28);
@@ -2318,7 +2310,6 @@ goalY = head.y + (mdy / mDist) * 180;
       ctx.stroke();
     });
 
-    // 4. Vẽ thân rồng thuôn dài mượt mà
     const leftPts = [];
     const rightPts = [];
     for (let i = 1; i < NUM_SEGMENTS; i++) {
@@ -2335,13 +2326,13 @@ goalY = head.y + (mdy / mDist) * 180;
       });
     }
 
-    const head = spine.at(0);
-    const neck = spine.at(1);
+    const head = spine[0];
+    const neck = spine[1];
     const bodyGrad = ctx.createLinearGradient(head.x, head.y, tailBase.x, tailBase.y);
     bodyGrad.addColorStop(0, '#9B2352');
     bodyGrad.addColorStop(0.5, '#CE4A7E');
     bodyGrad.addColorStop(0.85, '#E57A9E');
-bodyGrad.addColorStop(1, '#ECC94B');
+    bodyGrad.addColorStop(1, '#ECC94B');
 
     ctx.beginPath();
     ctx.moveTo(neck.x, neck.y);
@@ -2354,9 +2345,8 @@ bodyGrad.addColorStop(1, '#ECC94B');
     ctx.fill();
     ctx.shadowBlur = 0;
 
-    // 5. Vẽ dải vây gai rồng ánh kim
     for (let i = 3; i < NUM_SEGMENTS - 3; i += 2) {
-      const s = spine[i];
+const s = spine[i];
       const spikeLen = (4.5 - (i / NUM_SEGMENTS) * 2.5) * scale;
       const tipX = s.x - Math.cos(s.angle) * spikeLen;
       const tipY = s.y - Math.sin(s.angle) * spikeLen;
@@ -2374,9 +2364,8 @@ bodyGrad.addColorStop(1, '#ECC94B');
       ctx.stroke();
     }
 
-    // 6. Vẽ cặp râu rồng
     whiskers.forEach(wChain => {
-      const wRoot = wChain[0];
+      const wRoot = wChain.at(0);
       ctx.beginPath();
       ctx.moveTo(wRoot.x, wRoot.y);
       for (let j = 1; j < wChain.length; j++) {
@@ -2388,7 +2377,6 @@ bodyGrad.addColorStop(1, '#ECC94B');
       ctx.stroke();
     });
 
-    // 7. Vẽ đầu rồng có bờm xòe, mõm rồng, sừng hươu phân nhánh & mắt ngọc bích
     ctx.save();
     ctx.translate(head.x, head.y);
     ctx.rotate(head.angle);
