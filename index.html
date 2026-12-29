@@ -1620,6 +1620,40 @@ if (spanVi && spanEn) {
     if (window.updateLotiLanguage) window.updateLotiLanguage("vi");
 });
 }
+window.currentTab = 'additive';
+
+function switchTab(mode, btn) {
+    window.currentTab = mode;
+
+    document.querySelectorAll('.tab-btn').forEach(tab => tab.classList.remove('active'));
+    if (btn) {
+        btn.classList.add('active');
+    } else {
+        const activeBtn = document.getElementById('tab-btn-' + mode);
+        if (activeBtn) activeBtn.classList.add('active');
+    }
+
+    const isEn = (window.currentLanguage === 'en');
+    const labels = isEn ? {
+        additive: "Fill in either the INS number or the food additive name:",
+        note: "Fill in the note code or keyword:",
+        category: "Fill in the food category number or name:"
+    } : {
+        additive: "Nhập số INS hoặc tên phụ gia:",
+        note: "Nhập mã ghi chú hoặc nội dung ghi chú:",
+        category: "Nhập mã nhóm hoặc tên nhóm thực phẩm:"
+    };
+
+    const labelEl = document.getElementById('search-label');
+    if (labelEl) labelEl.textContent = labels[mode] || labels.additive;
+
+    if (insInput) {
+        insInput.value = "";
+        insInput.focus();
+    }
+    if (suggestionsBox) suggestionsBox.style.display = "none";
+    if (resultContainer) resultContainer.innerHTML = "";
+}
 </script>
 <!-- CỤM CHÂN TRANG FOOTER -->
 <footer class="site-footer">
