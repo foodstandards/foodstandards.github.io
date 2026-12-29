@@ -1654,7 +1654,7 @@ if (spanVi && spanEn) {
         </div>
     </div>
 </footer>
-<!-- TRỢ LÝ AI LOTI (KẾT NỐI DIFY) -->
+<!-- TRỢ LÝ AI LOTI (TỰ CHỦ - GOOGLE APPS SCRIPT) -->
 <style>
   #loti-btn {
     position: fixed;
@@ -1693,8 +1693,8 @@ if (spanVi && spanEn) {
     width: 360px;
     height: 500px;
     max-height: calc(100dvh - 140px);
-    background: #f5ebf0; /* Đổi sang màu hồng nhạt trùng với nền bên trong Dify */
-    border: none;        /* Xóa viền ngoài thừa để không bị 2 đường viền chồng lên nhau */
+    background: #f5ebf0;
+    border: none;
     border-radius: 16px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
     display: none;
@@ -1704,7 +1704,115 @@ if (spanVi && spanEn) {
     font-family: system-ui, -apple-system, sans-serif;
   }
   #loti-box.open {
-    display: block;
+    display: flex;
+  }
+  #loti-header {
+    background: #B33665;
+    color: #fff;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  #loti-header-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  #loti-header-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #fff;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  #loti-header-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transform: scale(1.2);
+  }
+  #loti-title {
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 1.2;
+  }
+  #loti-sub-text {
+    font-size: 12px;
+    opacity: 0.92;
+  }
+  #loti-close {
+    background: none;
+    border: none;
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px;
+    line-height: 1;
+  }
+  #loti-messages {
+    flex: 1;
+    padding: 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .loti-msg {
+    padding: 10px 13px;
+    border-radius: 14px;
+    max-width: 85%;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+  .loti-bot {
+    background: #ffffff;
+    color: #222;
+    align-self: flex-start;
+    border-bottom-left-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+  .loti-user {
+    background: #B33665;
+    color: #fff;
+    align-self: flex-end;
+    border-bottom-right-radius: 4px;
+  }
+  #loti-input-area {
+    display: flex;
+    gap: 8px;
+    padding: 10px;
+    background: #fff;
+    border-top: 1px solid rgba(179, 54, 101, 0.15);
+    flex-shrink: 0;
+  }
+  #loti-input {
+    flex: 1;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 14px;
+    outline: none;
+  }
+  #loti-input:focus {
+    border-color: #B33665;
+  }
+  #loti-send {
+    background: #B33665;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 0 14px;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  #loti-send:hover {
+    background: #CE4A7E;
   }
   @media (max-width: 480px) {
     #loti-btn {
@@ -1722,13 +1830,6 @@ if (spanVi && spanEn) {
       max-height: calc(100dvh - 120px);
     }
   }
-
-  #loti-iframe {
-    width: 100%;
-    height: calc(100% + 30px); /* Kéo dài đáy khung chat thêm 58px để đẩy dòng Dify ra ngoài khung nhìn */
-    border: none;
-    display: block;
-  }
 </style>
 
 <button id="loti-btn" type="button" aria-label="Mở trợ lý Loti">
@@ -1736,49 +1837,101 @@ if (spanVi && spanEn) {
 </button>
 
 <div id="loti-box" aria-hidden="true">
-  <iframe
-    id="loti-iframe"
-    src="https://udify.app/chatbot/BHfggdyP1MkecsUE"
-    allow="microphone;clipboard-write"
-    title="Trợ lý AI Loti">
-  </iframe>
+  <div id="loti-header">
+    <div id="loti-header-info">
+      <div id="loti-header-avatar">
+        <img src="loti.png" alt="Loti">
+      </div>
+      <div>
+        <div id="loti-title">Loti</div>
+        <div id="loti-sub-text">Trợ lý phụ gia</div>
+      </div>
+    </div>
+    <button id="loti-close" type="button" aria-label="Đóng">✕</button>
+  </div>
+
+  <div id="loti-messages">
+    <div class="loti-msg loti-bot" id="loti-welcome">Xin chào! Tôi là Loti, trợ lý tra cứu Ghi chú (Notes) phụ gia thực phẩm. Bạn muốn hỏi Note số mấy?</div>
+  </div>
+
+  <div id="loti-input-area">
+    <input id="loti-input" type="text" placeholder="Ví dụ: Note 4 là gì?" />
+    <button id="loti-send" type="button" aria-label="Gửi">➤</button>
+  </div>
 </div>
 
 <script>
+  // DÁN LINK WEB APP URL (ĐUÔI /exec) TỪ GOOGLE APPS SCRIPT VÀO GIỮA HAI DẤU NGOẶC KÉP:
+  const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzQjc78XjekMOpqkZYUvtP9tEGg6INQmz0c0yc0ePYPYhatRx_n5_uK9ai6-fvLtFVD0A/exec";
+
   const lotiBtn = document.getElementById('loti-btn');
   const lotiBox = document.getElementById('loti-box');
-  
+  const lotiClose = document.getElementById('loti-close');
+  const lotiMessages = document.getElementById('loti-messages');
+  const lotiInput = document.getElementById('loti-input');
+  const lotiSend = document.getElementById('loti-send');
+  let currentLotiLang = 'vi';
+
   window.updateLotiLanguage = function(lang) {
+    currentLotiLang = lang;
     const isEn = lang === 'en';
     const subEl = document.getElementById('loti-sub-text');
+    const welcomeEl = document.getElementById('loti-welcome');
     if (subEl) subEl.textContent = isEn ? 'Food Additive Assistant' : 'Trợ lý phụ gia';
+    if (lotiInput) lotiInput.placeholder = isEn ? 'E.g., What is Note 4?' : 'Ví dụ: Note 4 là gì?';
+    if (welcomeEl) {
+      welcomeEl.textContent = isEn
+        ? 'Hello! I am Loti, your Food Additive Notes assistant. Which Note would you like to look up?'
+        : 'Xin chào! Tôi là Loti, trợ lý tra cứu Ghi chú (Notes) phụ gia thực phẩm. Bạn muốn hỏi Note số mấy?';
+    }
   };
 
   function toggleLoti() {
     const isOpen = lotiBox.classList.toggle('open');
     lotiBox.setAttribute('aria-hidden', String(!isOpen));
+    if (isOpen) lotiInput.focus();
   }
 
   lotiBtn.addEventListener('click', toggleLoti);
-window.currentTab = window.currentTab || 'additive';
+  lotiClose.addEventListener('click', toggleLoti);
 
-  if (typeof window.switchTab !== 'function') {
-      window.switchTab = function(mode, btnEl) {
-          window.currentTab = mode;
-          document.querySelectorAll('.search-tabs .tab-btn').forEach(btn => btn.classList.remove('active'));
-          if (btnEl) btnEl.classList.add('active');
-
-          const isEn = window.currentLanguage === 'en';
-          const labels = {
-              additive: isEn ? "Fill in either the INS number or the food additive name:" : "Nhập số INS hoặc tên phụ gia:",
-              note: isEn ? "Fill in the note code or keyword:" : "Nhập mã ghi chú hoặc nội dung ghi chú:",
-              category: isEn ? "Fill in the food category number or name:" : "Nhập mã nhóm hoặc tên nhóm thực phẩm:"
-          };
-          const labelEl = document.getElementById('search-label');
-          if (labelEl && labels[mode]) labelEl.textContent = labels[mode];
-          if (suggestionsBox) suggestionsBox.style.display = 'none';
-      };
+  function appendLotiMessage(text, isUser) {
+    const div = document.createElement('div');
+    div.className = 'loti-msg ' + (isUser ? 'loti-user' : 'loti-bot');
+    div.textContent = text;
+    lotiMessages.appendChild(div);
+    lotiMessages.scrollTop = lotiMessages.scrollHeight;
+    return div;
   }
+
+  async function sendLotiMessage() {
+    const text = lotiInput.value.trim();
+    if (!text) return;
+
+    appendLotiMessage(text, true);
+    lotiInput.value = '';
+    const loadingText = currentLotiLang === 'en' ? 'Loti is looking up notes...' : 'Loti đang tra cứu ghi chú...';
+    const loadingMsg = appendLotiMessage(loadingText, false);
+
+    try {
+      const res = await fetch(GAS_WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ message: text })
+      });
+      const data = await res.json();
+      loadingMsg.textContent = data.reply;
+    } catch (e) {
+      loadingMsg.textContent = currentLotiLang === 'en'
+        ? 'Cannot connect to the server. Please try again.'
+        : 'Không thể kết nối tới máy chủ. Vui lòng thử lại.';
+    }
+  }
+
+  lotiSend.addEventListener('click', sendLotiMessage);
+  lotiInput.addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') sendLotiMessage();
+  });
 </script>
 <!-- AXOLOTL: BƠI LƯỢN, BAY QUANH LOTI TỎA CỰC QUANG & NGỦ GẬT -->
 <style>
