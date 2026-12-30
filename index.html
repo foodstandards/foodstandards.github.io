@@ -1967,7 +1967,7 @@ function switchTab(mode, btn) {
     if (e.key === 'Enter') sendLotiMessage();
   });
 </script>
-<!-- AXOLOTL: BƠI LƯỢN, BAY QUANH LOTI TỎA CỰC QUANG & NGỦ GẬT -->
+<!-- AXOLOTL <-> CHIẾN THẦN 3D RED VELVET VIỀN BẠC -->
 <style>
   #dragon-horn-btn {
     position: fixed;
@@ -1975,687 +1975,8 @@ function switchTab(mode, btn) {
     left: 0;
     width: 46px;
     height: 46px;
-    margin-left: -23px;
-    margin-top: -23px;
-    border-radius: 50%;
-    background: transparent;
-    border: 1.5px dashed transparent;
-    cursor: pointer;
-    z-index: 9991;
-    padding: 0;
-    outline: none;
-    transition: border-color 0.2s ease, background-color 0.2s ease;
-  }
-
-  #dragon-horn-btn:hover {
-    border-color: rgba(236, 201, 75, 0.85);
-    background-color: rgba(254, 252, 191, 0.18);
-  }
-</style>
-
-<canvas id="dragon-fish-canvas" aria-hidden="true" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9990;"></canvas>
-<button id="dragon-horn-btn" type="button" title="Nhấn vào sừng để ru ngủ / đánh thức Axolotl" aria-label="Bật tắt Axolotl"></button>
-
-<script>
-(function() {
-  const canvas = document.getElementById('dragon-fish-canvas');
-  const hornBtn = document.getElementById('dragon-horn-btn');
-  const lotiBtn = document.getElementById('loti-btn');
-  if (!canvas || !hornBtn) return;
-  const ctx = canvas.getContext('2d');
-
-  let width = canvas.width = window.innerWidth;
-  let height = canvas.height = window.innerHeight;
-
-  window.addEventListener('resize', () => {
-    width = canvas.width = window.innerWidth;
-    height = canvas.height = window.innerHeight;
-  });
-
-  const isMobile = () => window.innerWidth <= 768;
-  const getScale = () => isMobile() ? 0.65 : 0.88;
-
-  // Trạng thái: 'swimming' | 'orbiting' | 'sinking' | 'sleeping'
-  let state = 'swimming';
-  let isHoveringHorn = false;
-  let orbitAngle = 0;
-  let orbitEndTime = 0;
-  let auroraAlpha = 0;
-
-  let cachedLienHeEl = null;
-  let cachedIconsEl = null;
-
-  
-  function getLotiCenter() {
-    if (lotiBtn) {
-      const rect = lotiBtn.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        return {
-          x: rect.left + rect.width / 2,
-          y: rect.top + rect.height / 2,
-          radius: rect.width / 2 + (isMobile() ? 22 : 28)
-        };
-      }
-    }
-    return {
-      x: width - (isMobile() ? 52 : 64),
-      y: height - (isMobile() ? 52 : 64),
-      radius: isMobile() ? 58 : 72
-    };
-  }
-
-  // 32 đốt xương sống
-  const NUM_SEGMENTS = 32;
-  const spine = [];
-  const startX = width * 0.65;
-  const startY = height * 0.35;
-
-  for (let i = 0; i < NUM_SEGMENTS; i++) {
-    spine.push({ x: startX - i * 4.5, y: startY, angle: 0 });
-  }
-
-  // Cặp râu rồng 7 đốt
-  const whiskers = [
-    Array.from({ length: 7 }, () => ({ x: startX, y: startY })),
-    Array.from({ length: 7 }, () => ({ x: startX, y: startY }))
-  ];
-
-  const particles = [];
-  let heading = 0.2;
-  let speed = 1.7;
-  let targetX = width * 0.3;
-  let targetY = height * 0.5;
-  let mouseX = -9999, mouseY = -9999;
-  let tick = 0;
-
-  // Đổi hướng bơi & ngẫu nhiên bay tới lượn quanh Loti
-  setInterval(() => {
-    if (state !== 'swimming') return;
-
-    if (Math.random() < 0.15) {
-      const loti = getLotiCenter();
-      const head = spine[0];
-      state = 'orbiting';
-      orbitAngle = Math.atan2(head.y - loti.y, head.x - loti.x);
-      orbitEndTime = 0; // Chỉ bắt đầu đếm giờ khi đã bay áp sát Loti
-      return;
-    }
-
-    const margin = 110;
-    targetX = margin + Math.random() * Math.max(140, width - margin * 2);
-    targetY = margin + Math.random() * Math.max(140, height - margin * 2);
-  }, 4200);
-
-  window.addEventListener('mousemove', (e) => {
-    mouseX = e.clientX;
-    mouseY = e.clientY;
-  });
-
-  hornBtn.addEventListener('mouseenter', () => { isHoveringHorn = true; });
-  hornBtn.addEventListener('mouseleave', () => { isHoveringHorn = false; });
-
-  hornBtn.addEventListener('click', () => {
-    if (state === 'swimming' || state === 'orbiting') {
-      state = 'sinking';
-      orbitEndTime = 0;
-      hornBtn.title = "Nhấn vào sừng để đánh thức Axolotl";
-    } else {
-      state = 'swimming';
-      heading = -Math.PI * 0.35;
-      speed = 2.6;
-      targetX = width * 0.55;
-      targetY = height * 0.28;
-      hornBtn.title = "Nhấn vào sừng để ru ngủ Axolotl";
-      for (let i = 0; i < 14; i++) {
-        spawnParticle(spine[0].x, spine[0].y, 'gold');
-      }
-    }
-  });
-
-  function spawnParticle(x, y, type) {
-    if (particles.length > 55) return;
-    const auroraColors = [
-      'rgba(72, 187, 120,',
-      'rgba(56, 178, 172,',
-      'rgba(129, 230, 217,',
-      'rgba(237, 100, 166,',
-      'rgba(183, 148, 244,'
-    ];
-    particles.push({
-      x: x + (Math.random() - 0.5) * 10,
-      y: y + (Math.random() - 0.5) * 10,
-      vx: type === 'zzz' ? 0.25 + Math.random() * 0.2 : (Math.random() - 0.5) * 0.65,
-      vy: type === 'zzz' ? -0.45 - Math.random() * 0.2 : (type === 'aurora' ? -0.45 - Math.random() * 0.65 : -0.25 - Math.random() * 0.45),
-      life: 1,
-      size: type === 'zzz' ? 11 : (type === 'aurora' ? 2.2 + Math.random() * 3.2 : 1.5 + Math.random() * 2.1),
-      colorPrefix: type === 'aurora'
-        ? auroraColors[Math.floor(Math.random() * auroraColors.length)]
-        : (Math.random() > 0.4 ? 'rgba(236, 201, 75,' : 'rgba(206, 74, 126,'),
-      type: type
-    });
-  }
-
-  function steerTowards(currentAngle, desiredAngle, maxTurn) {
-    let diff = desiredAngle - currentAngle;
-    while (diff > Math.PI) diff -= Math.PI * 2;
-    while (diff < -Math.PI) diff += Math.PI * 2;
-    if (diff > maxTurn) diff = maxTurn;
-    if (diff < -maxTurn) diff = -maxTurn;
-    return currentAngle + diff;
-  }
-
-  function update() {
-    const scale = getScale();
-    const segLen = 4.4 * scale;
-    const head = spine[0];
-
-    const loti = getLotiCenter();
-    const distToLoti = Math.hypot(head.x - loti.x, head.y - loti.y);
-    // Chỉ tính là đang lượn quanh khi đầu rồng đã bay tới sát vòng quỹ đạo của Loti
-    const isActuallyOrbiting = (state === 'orbiting' && distToLoti <= loti.radius + 45);
-
-    if (isActuallyOrbiting) {
-      auroraAlpha = Math.min(1, auroraAlpha + 0.03);
-    } else {
-      auroraAlpha = Math.max(0, auroraAlpha - 0.035);
-    }
-
-    if (state === 'sleeping') {
-      tick += 0.03;
-      const borderR = (loti.ringRadius || Math.max(26, loti.radius - (isMobile() ? 18 : 24))) + 1;
-      const breathe = Math.sin(tick * 1.5) * 1.0 * scale;
-      const r = borderR + breathe;
-      const headTheta = -Math.PI * 0.12; // Đầu gác êm ở góc trên bên phải viền logo Loti
-
-      const goalHeadX = loti.x + Math.cos(headTheta) * r;
-      const goalHeadY = loti.y + Math.sin(headTheta) * r;
-      head.x += (goalHeadX - head.x) * 0.14;
-      head.y += (goalHeadY - head.y) * 0.14;
-      head.angle = headTheta + Math.PI / 2;
-
-      // Toàn bộ thân uốn cong nằm vắt ngang qua nửa trên đỉnh logo Loti
-      for (let i = 1; i < NUM_SEGMENTS; i++) {
-        const curr = spine[i];
-        const theta = headTheta - (i * segLen * 0.96) / borderR;
-        const goalX = loti.x + Math.cos(theta) * r;
-        const goalY = loti.y + Math.sin(theta) * r;
-        curr.x += (goalX - curr.x) * 0.16;
-        curr.y += (goalY - curr.y) * 0.16;
-        curr.angle = theta + Math.PI / 2;
-      }
-
-      if (Math.random() < 0.025) {
-        spawnParticle(head.x + 6 * scale, head.y - 10 * scale, 'zzz');
-      }
-    } else if (state === 'sinking') {
-      tick += 0.06;
-      const borderR = (loti.ringRadius || Math.max(26, loti.radius - (isMobile() ? 18 : 24))) + 1;
-      const headTheta = -Math.PI * 0.12;
-      const goalX = loti.x + Math.cos(headTheta) * borderR;
-      const goalY = loti.y + Math.sin(headTheta) * borderR;
-
-      const dx = goalX - head.x;
-      const dy = goalY - head.y;
-      const dist = Math.hypot(dx, dy) || 1;
-      if (dist < 22) {
-        state = 'sleeping';
-        speed = 0;
-      } else {
-        const desiredAngle = Math.atan2(dy, dx);
-        heading = steerTowards(heading, desiredAngle, 0.18);
-        const approachSpeed = Math.min(2.6, Math.max(0.75, dist * 0.07));
-        speed += (approachSpeed - speed) * 0.15;
-        head.x += Math.cos(heading) * speed;
-        head.y += Math.sin(heading) * speed;
-        head.angle = heading;
-      }
-      for (let i = 1; i < NUM_SEGMENTS; i++) {
-        const prev = spine[i - 1];
-        const curr = spine[i];
-        const angle = Math.atan2(prev.y - curr.y, prev.x - curr.x);
-        curr.angle = angle;
-        curr.x = prev.x - Math.cos(angle) * segLen;
-        curr.y = prev.y - Math.sin(angle) * segLen;
-      }
-    } else if (state === 'orbiting') {
-      tick += isHoveringHorn ? 0.04 : 0.085;
-
-      if (isActuallyOrbiting && orbitEndTime === 0) {
-        orbitEndTime = Date.now() + (6000 + Math.random() * 2500);
-      }
-
-      const angularSpeed = isHoveringHorn ? 0.015 : 0.042;
-      orbitAngle += angularSpeed;
-
-      const goalX = loti.x + Math.cos(orbitAngle) * loti.radius;
-      const goalY = loti.y + Math.sin(orbitAngle) * loti.radius;
-
-      const desiredAngle = Math.atan2(goalY - head.y, goalX - head.x);
-      heading = steerTowards(heading, desiredAngle, isHoveringHorn ? 0.04 : 0.14);
-
-      const targetSpeed = isHoveringHorn ? 0.8 : (distToLoti > loti.radius + 40 ? 3.2 : loti.radius * angularSpeed);
-      speed += (targetSpeed - speed) * 0.12;
-
-      head.x += Math.cos(heading) * speed;
-      head.y += Math.sin(heading) * speed;
-      head.angle = heading;
-
-      for (let i = 1; i < NUM_SEGMENTS; i++) {
-        const prev = spine[i - 1];
-        const curr = spine[i];
-        const angle = Math.atan2(prev.y - curr.y, prev.x - curr.x);
-        curr.angle = angle;
-        curr.x = prev.x - Math.cos(angle) * segLen;
-        curr.y = prev.y - Math.sin(angle) * segLen;
-      }
-
-      if (isActuallyOrbiting && Math.random() < 0.65) {
-        const randSeg = spine[Math.floor(Math.random() * NUM_SEGMENTS)];
-        spawnParticle(randSeg.x, randSeg.y, 'aurora');
-      }
-
-      if (orbitEndTime > 0 && Date.now() > orbitEndTime && !isHoveringHorn) {
-        state = 'swimming';
-        orbitEndTime = 0;
-        targetX = width * (0.25 + Math.random() * 0.45);
-        targetY = height * (0.2 + Math.random() * 0.45);
-      }
-    } else {
-      // Trạng thái 'swimming'
-      tick += isHoveringHorn ? 0.035 : 0.075;
-
-      let goalX = targetX;
-      let goalY = targetY;
-
-      const mdx = head.x - mouseX;
-      const mdy = head.y - mouseY;
-      const mDist = Math.hypot(mdx, mdy);
-
-      if (!isHoveringHorn && mDist < 130 && mDist > 0) {
-        goalX = head.x + (mdx / mDist) * 180;
-        goalY = head.y + (mdy / mDist) * 180;
-        if (Math.random() < 0.35) spawnParticle(spine[16].x, spine[16].y, 'gold');
-      }
-
-      const desiredAngle = Math.atan2(goalY - head.y, goalX - head.x);
-const maxTurn = isHoveringHorn ? 0.02 : 0.048;
-      heading = steerTowards(heading, desiredAngle, maxTurn);
-
-      const targetSpeed = isHoveringHorn ? 0.45 : (mDist < 130 ? 3.1 : 1.85);
-      speed += (targetSpeed - speed) * 0.06;
-
-      const waveOffset = Math.sin(tick * 1.35) * (isHoveringHorn ? 0.05 : 0.26);
-      const moveAngle = heading + waveOffset;
-
-      head.x += Math.cos(moveAngle) * speed;
-      head.y += Math.sin(moveAngle) * speed;
-      head.angle = moveAngle;
-
-      const pad = 50;
-      if (head.x < pad) targetX = width * 0.6;
-      if (head.x > width - pad) targetX = width * 0.4;
-      if (head.y < pad) targetY = height * 0.6;
-      if (head.y > height - pad) targetY = height * 0.4;
-
-      for (let i = 1; i < NUM_SEGMENTS; i++) {
-        const prev = spine[i - 1];
-        const curr = spine[i];
-        const angle = Math.atan2(prev.y - curr.y, prev.x - curr.x);
-        curr.angle = angle;
-        curr.x = prev.x - Math.cos(angle) * segLen;
-        curr.y = prev.y - Math.sin(angle) * segLen;
-      }
-
-      if (Math.random() < 0.16) {
-        const tail = spine[NUM_SEGMENTS - 1];
-        spawnParticle(tail.x, tail.y, 'gold');
-      }
-    }
-
-    // Cập nhật cặp râu rồng
-    [-1, 1].forEach((side, idx) => {
-      const wChain = whiskers[idx];
-      const rootAngle = head.angle + side * 0.35;
-      wChain[0].x = head.x + Math.cos(rootAngle) * (11 * scale);
-      wChain[0].y = head.y + Math.sin(rootAngle) * (11 * scale);
-
-      for (let j = 1; j < wChain.length; j++) {
-        const p = wChain[j - 1];
-        const c = wChain[j];
-        const driftAngle = head.angle + Math.PI + side * (0.42 + Math.sin(tick + j * 0.55) * 0.25);
-        const targetWx = p.x + Math.cos(driftAngle) * (5.2 * scale);
-        const targetWy = p.y + Math.sin(driftAngle) * (5.2 * scale);
-        c.x += (targetWx - c.x) * 0.32;
-        c.y += (targetWy - c.y) * 0.32;
-      }
-    });
-
-    // Cập nhật nút bấm trên cặp sừng
-    const hornCenterX = head.x - Math.cos(head.angle) * (5 * scale);
-    const hornCenterY = head.y - Math.sin(head.angle) * (5 * scale);
-    hornBtn.style.transform = `translate3d(${hornCenterX}px, ${hornCenterY}px, 0)`;
-
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles[i];
-      p.x += p.vx;
-      p.y += p.vy;
-      p.life -= p.type === 'zzz' ? 0.015 : (p.type === 'aurora' ? 0.018 : 0.022);
-      if (p.life <= 0) particles.splice(i, 1);
-    }
-  }
-
-  // Vẽ ánh sáng cực quang tan mờ mềm mại (không có đường viền tròn cứng)
-  function drawAuroraEffect(scale) {
-    if (auroraAlpha <= 0.01) return;
-    const loti = getLotiCenter();
-    const shift = tick * 0.5;
-
-    ctx.save();
-    ctx.globalAlpha = 0.33; // <-- THÊM ĐÚNG DÒNG NÀY VÀO ĐÂY
-
-    // 1. Vầng hào quang cực quang lan tỏa êm dịu quanh Loti
-    const haloRadius = loti.radius + 42 * scale;
-    const haloGrad = ctx.createRadialGradient(loti.x, loti.y, loti.radius * 0.5, loti.x, loti.y, haloRadius);
-    haloGrad.addColorStop(0, `rgba(72, 187, 120, ${0.16 * auroraAlpha})`);
-    haloGrad.addColorStop(0.45, `rgba(56, 178, 172, ${0.22 * auroraAlpha})`);
-    haloGrad.addColorStop(0.75, `rgba(206, 74, 126, ${0.16 * auroraAlpha})`);
-    haloGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-
-    ctx.beginPath();
-    ctx.arc(loti.x, loti.y, haloRadius, 0, Math.PI * 2);
-    ctx.fillStyle = haloGrad;
-    ctx.fill();
-
-    // 2. Dải sương cực quang đa sắc xoay nhẹ
-    const ringColors = [
-      `rgba(72, 187, 120, ${0.45 * auroraAlpha})`,
-      `rgba(56, 178, 172, ${0.50 * auroraAlpha})`,
-      `rgba(183, 148, 244, ${0.42 * auroraAlpha})`,
-      `rgba(237, 100, 166, ${0.45 * auroraAlpha})`,
-      `rgba(72, 187, 120, ${0.45 * auroraAlpha})`
-    ];
-
-    let ringStroke;
-    if (typeof ctx.createConicGradient === 'function') {
-      ringStroke = ctx.createConicGradient(shift, loti.x, loti.y);
-      ringColors.forEach((c, idx) => ringStroke.addColorStop(idx / (ringColors.length - 1), c));
-    } else {
-      ringStroke = ctx.createLinearGradient(loti.x - loti.radius, loti.y - loti.radius, loti.x + loti.radius, loti.y + loti.radius);
-      ringColors.forEach((c, idx) => ringStroke.addColorStop(idx / (ringColors.length - 1), c));
-    }
-
-    ctx.beginPath();
-    ctx.arc(loti.x, loti.y, loti.radius, 0, Math.PI * 2);
-    ctx.strokeStyle = ringStroke;
-    ctx.lineWidth = 20 * scale;
-    ctx.filter = 'blur(11px)';
-    ctx.stroke();
-
-    // 3. Dải cực quang bám theo thân rồng
-    const head = spine[0];
-    const tail = spine[NUM_SEGMENTS - 1];
-    const bodyAurora = ctx.createLinearGradient(head.x, head.y, tail.x, tail.y);
-    bodyAurora.addColorStop(0, `rgba(129, 230, 217, ${0.55 * auroraAlpha})`);
-    bodyAurora.addColorStop(0.5, `rgba(72, 187, 120, ${0.45 * auroraAlpha})`);
-    bodyAurora.addColorStop(1, `rgba(237, 100, 166, ${0.1 * auroraAlpha})`);
-
-    ctx.beginPath();
-    ctx.moveTo(head.x, head.y);
-    for (let i = 1; i < NUM_SEGMENTS; i++) {
-      ctx.lineTo(spine[i].x, spine[i].y);
-    }
-    ctx.strokeStyle = bodyAurora;
-    ctx.lineWidth = 16 * scale;
-    ctx.lineCap = 'round';
-    ctx.filter = 'blur(6px)';
-    ctx.stroke();
-
-    ctx.restore();
-  }
-
-  function drawDragonLeg(anchor, side, phaseOffset, scale) {
-    const stride = state === 'sleeping' ? -0.35 : Math.sin(tick * 1.35 + phaseOffset) * 0.45;
-    const hipAngle = anchor.angle + side * (Math.PI * 0.55) + stride * 0.5;
-    const kneeX = anchor.x + Math.cos(hipAngle) * (10 * scale);
-    const kneeY = anchor.y + Math.sin(hipAngle) * (10 * scale);
-
-    const shinAngle = anchor.angle + Math.PI + side * 0.45 + stride * 0.4;
-    const footX = kneeX + Math.cos(shinAngle) * (10 * scale);
-    const footY = kneeY + Math.sin(shinAngle) * (10 * scale);
-
-    ctx.beginPath();
-    ctx.moveTo(anchor.x, anchor.y);
-    ctx.lineTo(kneeX, kneeY);
-    ctx.lineTo(footX, footY);
-    ctx.strokeStyle = '#9B2352';
-    ctx.lineWidth = 3.2 * scale;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.stroke();
-
-    [-0.35, 0, 0.35].forEach(clawSpread => {
-      const clawAngle = shinAngle + clawSpread;
-      ctx.beginPath();
-      ctx.moveTo(footX, footY);
-      ctx.lineTo(footX + Math.cos(clawAngle) * (4.5 * scale), footY + Math.sin(clawAngle) * (4.5 * scale));
-      ctx.strokeStyle = '#ECC94B';
-      ctx.lineWidth = 1.4 * scale;
-      ctx.stroke();
-    });
-  }
-
-  function traceSmoothCurve(points) {
-    if (points.length < 2) return;
-    ctx.lineTo(points[0].x, points[0].y);
-    for (let i = 1; i < points.length - 1; i++) {
-      const midX = (points[i].x + points[i + 1].x) / 2;
-      const midY = (points[i].y + points[i + 1].y) / 2;
-      ctx.quadraticCurveTo(points[i].x, points[i].y, midX, midY);
-    }
-    const lastPt = points[points.length - 1];
-    ctx.lineTo(lastPt.x, lastPt.y);
-  }
-
-  function draw() {
-    ctx.clearRect(0, 0, width, height);
-    const scale = getScale();
-
-    drawAuroraEffect(scale);
-
-    particles.forEach(p => {
-      if (p.type === 'zzz') {
-        ctx.font = `600 ${Math.round(p.size * scale)}px system-ui, sans-serif`;
-        ctx.fillStyle = `rgba(179, 54, 101, ${p.life * 0.75})`;
-        ctx.fillText('z', p.x, p.y);
-      } else {
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size * scale, 0, Math.PI * 2);
-        ctx.fillStyle = `${p.colorPrefix} ${p.life * 0.7})`;
-        ctx.fill();
-      }
-    });
-
-    const frontAnchor = spine[7];
-    const backAnchor = spine[19];
-    drawDragonLeg(frontAnchor, -1, 0, scale);
-    drawDragonLeg(frontAnchor, 1, Math.PI, scale);
-    drawDragonLeg(backAnchor, -1, Math.PI * 0.5, scale);
-    drawDragonLeg(backAnchor, 1, Math.PI * 1.5, scale);
-
-    const tailBase = spine[NUM_SEGMENTS - 1];
-    [-0.32, 0, 0.32].forEach((spread, idx) => {
-      const len = (idx === 1 ? 26 : 19) * scale;
-      const wave = Math.sin(tick * 1.6 - idx * 0.6) * (state === 'sleeping' ? 0.06 : 0.28);
-      const tailAngle = tailBase.angle + Math.PI + spread + wave;
-      const endX = tailBase.x + Math.cos(tailAngle) * len;
-      const endY = tailBase.y + Math.sin(tailAngle) * len;
-      const cpX = tailBase.x + Math.cos(tailBase.angle + Math.PI + spread * 0.5) * (len * 0.55);
-      const cpY = tailBase.y + Math.sin(tailBase.angle + Math.PI + spread * 0.5) * (len * 0.55);
-
-      const tGrad = ctx.createLinearGradient(tailBase.x, tailBase.y, endX, endY);
-      tGrad.addColorStop(0, 'rgba(206, 74, 126, 0.9)');
-      tGrad.addColorStop(0.5, 'rgba(236, 201, 75, 0.7)');
-      tGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-
-      ctx.beginPath();
-      ctx.moveTo(tailBase.x, tailBase.y);
-      ctx.quadraticCurveTo(cpX, cpY, endX, endY);
-      ctx.lineWidth = (idx === 1 ? 3.8 : 2.4) * scale;
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = tGrad;
-      ctx.stroke();
-    });
-
-    const leftPts = [];
-    const rightPts = [];
-    for (let i = 1; i < NUM_SEGMENTS; i++) {
-      const t = i / (NUM_SEGMENTS - 1);
-      const radius = ((1 - Math.pow(t, 0.85)) * 5.2 + 1.2) * scale;
-      const s = spine[i];
-      leftPts.push({
-        x: s.x + Math.cos(s.angle - Math.PI / 2) * radius,
-        y: s.y + Math.sin(s.angle - Math.PI / 2) * radius
-      });
-      rightPts.push({
-        x: s.x + Math.cos(s.angle + Math.PI / 2) * radius,
-        y: s.y + Math.sin(s.angle + Math.PI / 2) * radius
-      });
-    }
-
-    const head = spine[0];
-    const neck = spine[1];
-    const bodyGrad = ctx.createLinearGradient(head.x, head.y, tailBase.x, tailBase.y);
-    bodyGrad.addColorStop(0, '#9B2352');
-    bodyGrad.addColorStop(0.5, '#CE4A7E');
-    bodyGrad.addColorStop(0.85, '#E57A9E');
-    bodyGrad.addColorStop(1, '#ECC94B');
-
-    ctx.beginPath();
-    ctx.moveTo(neck.x, neck.y);
-    traceSmoothCurve(leftPts);
-    traceSmoothCurve(rightPts.slice().reverse());
-    ctx.closePath();
-    ctx.fillStyle = bodyGrad;
-    ctx.shadowColor = auroraAlpha > 0.2 ? 'rgba(56, 178, 172, 0.45)' : 'rgba(155, 35, 82, 0.25)';
-    ctx.shadowBlur = auroraAlpha > 0.2 ? 14 : 8;
-    ctx.fill();
-    ctx.shadowBlur = 0;
-
-    for (let i = 3; i < NUM_SEGMENTS - 3; i += 2) {
-const s = spine[i];
-      const spikeLen = (4.5 - (i / NUM_SEGMENTS) * 2.5) * scale;
-      const tipX = s.x - Math.cos(s.angle) * spikeLen;
-      const tipY = s.y - Math.sin(s.angle) * spikeLen;
-
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, 1.5 * scale, 0, Math.PI * 2);
-      ctx.fillStyle = '#FAF089';
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.moveTo(s.x, s.y);
-      ctx.lineTo(tipX, tipY);
-      ctx.strokeStyle = 'rgba(236, 201, 75, 0.85)';
-      ctx.lineWidth = 1.4 * scale;
-      ctx.stroke();
-    }
-
-    whiskers.forEach(wChain => {
-      const wRoot = wChain.at(0);
-      ctx.beginPath();
-      ctx.moveTo(wRoot.x, wRoot.y);
-      for (let j = 1; j < wChain.length; j++) {
-        ctx.lineTo(wChain[j].x, wChain[j].y);
-      }
-      ctx.strokeStyle = 'rgba(214, 158, 46, 0.9)';
-      ctx.lineWidth = 1.3 * scale;
-      ctx.lineCap = 'round';
-      ctx.stroke();
-    });
-
-    ctx.save();
-    ctx.translate(head.x, head.y);
-    ctx.rotate(head.angle);
-
-    [-1, 1].forEach(side => {
-      ctx.beginPath();
-      ctx.moveTo(-2 * scale, side * 4 * scale);
-      ctx.quadraticCurveTo(-8 * scale, side * 12 * scale, -13 * scale, side * 7 * scale);
-      ctx.quadraticCurveTo(-8 * scale, side * 5 * scale, -4 * scale, side * 2 * scale);
-      ctx.fillStyle = '#F687B3';
-      ctx.fill();
-    });
-
-    ctx.beginPath();
-    ctx.moveTo(14 * scale, -2.5 * scale);
-    ctx.lineTo(14 * scale, 2.5 * scale);
-    ctx.lineTo(4 * scale, 6.2 * scale);
-    ctx.lineTo(-5 * scale, 5.2 * scale);
-    ctx.lineTo(-5 * scale, -5.2 * scale);
-    ctx.lineTo(4 * scale, -6.2 * scale);
-    ctx.closePath();
-    ctx.fillStyle = '#9B2352';
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.moveTo(2 * scale, 0);
-    ctx.lineTo(13 * scale, 0);
-    ctx.strokeStyle = '#ECC94B';
-    ctx.lineWidth = 1.4 * scale;
-    ctx.stroke();
-
-    [-1, 1].forEach(side => {
-      const hornColor = isHoveringHorn ? '#FAF089' : '#ECC94B';
-      ctx.strokeStyle = hornColor;
-      ctx.lineWidth = (isHoveringHorn ? 2.4 : 1.9) * scale;
-      ctx.lineCap = 'round';
-
-      ctx.beginPath();
-      ctx.moveTo(-2 * scale, side * 4 * scale);
-      ctx.lineTo(-15 * scale, side * 10 * scale);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(-8 * scale, side * 6.8 * scale);
-      ctx.lineTo(-11 * scale, side * 12.5 * scale);
-      ctx.stroke();
-
-      if (state === 'sleeping') {
-        ctx.beginPath();
-        ctx.arc(3 * scale, side * 3.8 * scale, 1.8 * scale, -0.7, 0.7);
-        ctx.strokeStyle = '#FAF089';
-        ctx.lineWidth = 1.2 * scale;
-        ctx.stroke();
-      } else {
-        ctx.beginPath();
-        ctx.arc(3 * scale, side * 3.8 * scale, 1.8 * scale, 0, Math.PI * 2);
-        ctx.fillStyle = '#48BB78';
-        ctx.fill();
-      }
-    });
-
-    ctx.restore();
-  }
-
-  function loop() {
-    update();
-    draw();
-    requestAnimationFrame(loop);
-  }
-
-  loop();
-})();
-</script>
-<!-- AXOLOTL <-> CHIẾN THẦN 3D RED VELVET VIỀN BẠC (BẢN CHUẨN KHÔNG LỖI) -->
-<style>
-  #dragon-horn-btn {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 46px;
-    height: 46px;
-    margin-left: -23px;
-    margin-top: -23px;
+    margin-left: -14px;
+    margin-top: -14px;
     border-radius: 50%;
     background: transparent;
     border: 1.5px dashed transparent;
@@ -2678,7 +1999,6 @@ const s = spine[i];
 (function() {
   const canvas = document.getElementById('dragon-fish-canvas');
   const hornBtn = document.getElementById('dragon-horn-btn');
-  const lotiBtn = document.getElementById('loti-btn');
   if (!canvas || !hornBtn) return;
   const ctx = canvas.getContext('2d');
 
@@ -2695,35 +2015,44 @@ const s = spine[i];
   const clamp01 = (v) => Math.max(0, Math.min(1, v));
   const easeInOutCubic = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
-  let state = 'swimming';
+  let state = 'orbiting';
   let isHoveringHorn = false;
-  let orbitAngle = 0;
-  let orbitEndTime = 0;
-  let auroraAlpha = 0;
+  let isHoveringBody = false;
+  let orbitAngle = -Math.PI * 0.5;
+  let auroraAlpha = 1;
 
   let morphStartTime = 0;
-  const MORPH_DURATION = 1600; // Biến hình 1.6 giây (cả lúc hóa Chiến Thần và hóa lại Axolotl)
-  const HOLD_DURATION = 4000;  // Giữ hình Chiến Thần 4 giây
+  const MORPH_DURATION = 1600;
+  const HOLD_DURATION = 4000;
   let morphProgress = 0;
   let warGodEndTime = 0;
-  const lotusPetals = new Array();
-  const snapshotSpine = new Array();
+  const lotusPetals = [];
+  const snapshotSpine = [];
 
   function getLotiCenter() {
-    const el = document.getElementById('loti-btn')
-      || document.querySelector('[id*="loti" i], [class*="loti" i], img[alt*="loti" i], img[src*="loti" i]');
-    if (el) {
-      const target = el.closest('button, a, div') || el;
+    const candidates = [
+      document.getElementById('loti-btn'),
+      ...document.querySelectorAll('[id*="loti" i], [class*="loti" i], img[alt*="loti" i], img[src*="loti" i]')
+    ].filter(Boolean);
+
+    for (const el of candidates) {
+      const target = el.closest('button, a') || el;
       const rect = target.getBoundingClientRect();
-      if (rect.width > 20 && rect.height > 20 && rect.right > width * 0.5 && rect.bottom > height * 0.5) {
+      if (
+        rect.width >= 24 && rect.width <= 140 &&
+        rect.height >= 24 && rect.height <= 140 &&
+        rect.right > width * 0.5 && rect.bottom > height * 0.5
+      ) {
+        const ringR = Math.max(rect.width, rect.height) / 2;
         return {
           x: rect.left + rect.width / 2,
           y: rect.top + rect.height / 2,
-          radius: Math.max(rect.width, rect.height) / 2 + (isMobile() ? 18 : 24),
-          ringRadius: Math.max(rect.width, rect.height) / 2
+          radius: ringR + (isMobile() ? 18 : 24),
+          ringRadius: ringR
         };
       }
     }
+
     const fallbackRing = isMobile() ? 38 : 46;
     return {
       x: width - (isMobile() ? 52 : 64),
@@ -2734,19 +2063,25 @@ const s = spine[i];
   }
 
   const NUM_SEGMENTS = 32;
-  const spine = new Array();
-  const startX = width * 0.65;
-  const startY = height * 0.35;
+  const spine = [];
+  const initLoti = getLotiCenter();
+  const initScale = getScale();
+  const initSegLen = 4.4 * initScale;
   for (let i = 0; i < NUM_SEGMENTS; i++) {
-    spine.push({ x: startX - i * 4.5, y: startY, angle: 0 });
+    const a = orbitAngle - (i * initSegLen) / initLoti.radius;
+    spine.push({
+      x: initLoti.x + Math.cos(a) * initLoti.radius,
+      y: initLoti.y + Math.sin(a) * initLoti.radius,
+      angle: a + Math.PI / 2
+    });
   }
 
-  const whiskers = new Array(
-    Array.from({ length: 7 }, () => ({ x: startX, y: startY })),
-    Array.from({ length: 7 }, () => ({ x: startX, y: startY }))
-  );
+  const whiskers = [
+    Array.from({ length: 7 }, () => ({ x: spine[0].x, y: spine[0].y })),
+    Array.from({ length: 7 }, () => ({ x: spine[0].x, y: spine[0].y }))
+  ];
 
-  const particles = new Array();
+  const particles = [];
   let heading = 0.2;
   let speed = 1.7;
   let targetX = width * 0.3;
@@ -2776,7 +2111,7 @@ const s = spine[i];
 
       const startAudio = () => {
         const now = audioCtx.currentTime + 0.02;
-        const harpNotes = new Array(523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51, 1567.98);
+        const harpNotes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51, 1567.98];
 
         harpNotes.forEach((freq, i) => {
           const startT = now + i * 0.16;
@@ -2795,8 +2130,8 @@ const s = spine[i];
           osc.stop(startT + 1.65);
         });
 
-        const chordTime = now + 1.85;
-        const angelChord = new Array(523.25, 659.25, 783.99, 1046.50);
+        const chordTime = now + 1.55;
+        const angelChord = [523.25, 659.25, 783.99, 1046.50];
 
         angelChord.forEach((freq) => {
           const osc = audioCtx.createOscillator();
@@ -2828,7 +2163,6 @@ const s = spine[i];
     state = 'to_god';
     morphStartTime = Date.now();
     morphProgress = 0;
-    orbitEndTime = 0;
     lotusPetals.length = 0;
     hornBtn.style.display = 'none';
 
@@ -2838,11 +2172,11 @@ const s = spine[i];
 
     snapshotSpine.length = 0;
     for (let i = 0; i < NUM_SEGMENTS; i++) {
-      const seg = spine.at(i);
+      const seg = spine[i];
       snapshotSpine.push({ x: seg.x, y: seg.y, angle: seg.angle });
     }
 
-    const head = spine.at(0);
+    const head = spine[0];
     for (let i = 0; i < 24; i++) {
       spawnParticle(head.x, head.y, i % 2 === 0 ? 'aurora' : 'gold');
     }
@@ -2886,13 +2220,13 @@ const s = spine[i];
 
   function spawnLotusPetal(randomY) {
     if (lotusPetals.length > 65) return;
-    const palettes = new Array(
+    const palettes = [
       { base: '#FFFDFB', mid: '#FED7E2', tip: '#D53F8C' },
       { base: '#FFF5F7', mid: '#FBB6CE', tip: '#B83280' },
       { base: '#FFFFFF', mid: '#FDE8EF', tip: '#E53E3E' },
       { base: '#FFF9FB', mid: '#F687B3', tip: '#9B2352' }
-    );
-    const palette = palettes.at(Math.floor(Math.random() * palettes.length));
+    ];
+    const palette = palettes[Math.floor(Math.random() * palettes.length)];
     const depth = 0.55 + Math.random() * 0.65;
     lotusPetals.push({
       x: Math.random() * width,
@@ -2912,16 +2246,19 @@ const s = spine[i];
     });
   }
 
+  function isPointOnAxolotlBody(px, py) {
+    if (morphProgress > 0.001) return false;
+    const hitRadius = 30 * getScale();
+    for (let i = 0; i < NUM_SEGMENTS; i++) {
+      if (Math.hypot(px - spine[i].x, py - spine[i].y) <= hitRadius) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   setInterval(() => {
     if (state !== 'swimming') return;
-    if (Math.random() < 0.15) {
-      const loti = getLotiCenter();
-      const head = spine.at(0);
-      state = 'orbiting';
-      orbitAngle = Math.atan2(head.y - loti.y, head.x - loti.x);
-      orbitEndTime = 0;
-      return;
-    }
     const margin = 110;
     targetX = margin + Math.random() * Math.max(140, width - margin * 2);
     targetY = margin + Math.random() * Math.max(140, height - margin * 2);
@@ -2930,6 +2267,36 @@ const s = spine[i];
   window.addEventListener('mousemove', (e) => {
     mouseX = e.clientX;
     mouseY = e.clientY;
+    const overBody = isPointOnAxolotlBody(mouseX, mouseY);
+    if (overBody !== isHoveringBody) {
+      isHoveringBody = overBody;
+      document.body.style.cursor = overBody ? 'pointer' : '';
+    }
+  });
+
+  window.addEventListener('click', (e) => {
+    if (e.target && e.target.closest('#dragon-horn-btn')) return;
+    if (!isPointOnAxolotlBody(e.clientX, e.clientY)) return;
+const head = spine[0];
+    const loti = getLotiCenter();
+
+    if (state === 'orbiting') {
+      state = 'swimming';
+      heading = Math.atan2(head.y - loti.y, head.x - loti.x);
+      speed = 2.6;
+      targetX = width * (0.25 + Math.random() * 0.45);
+      targetY = height * (0.2 + Math.random() * 0.45);
+      for (let i = 0; i < 14; i++) {
+        spawnParticle(head.x, head.y, 'gold');
+      }
+    } else if (state === 'swimming' || state === 'sleeping' || state === 'sinking') {
+      state = 'orbiting';
+      orbitAngle = Math.atan2(head.y - loti.y, head.x - loti.x);
+      hornBtn.title = "Nhấn vào sừng để ru ngủ Axolotl";
+      for (let i = 0; i < 16; i++) {
+        spawnParticle(head.x, head.y, 'aurora');
+      }
+    }
   });
 
   hornBtn.addEventListener('mouseenter', () => { isHoveringHorn = true; });
@@ -2938,29 +2305,29 @@ const s = spine[i];
   hornBtn.addEventListener('click', () => {
     if (state === 'swimming' || state === 'orbiting') {
       state = 'sinking';
-      orbitEndTime = 0;
       hornBtn.title = "Nhấn vào sừng để đánh thức Axolotl";
-    } else if (state === 'sleeping' || state === 'sinking') {
+    } else {
       state = 'swimming';
       heading = -Math.PI * 0.35;
       speed = 2.6;
       targetX = width * 0.55;
       targetY = height * 0.28;
       hornBtn.title = "Nhấn vào sừng để ru ngủ Axolotl";
-      const head = spine.at(0);
-      for (let i = 0; i < 14; i++) spawnParticle(head.x, head.y, 'gold');
+      for (let i = 0; i < 14; i++) {
+        spawnParticle(spine[0].x, spine[0].y, 'gold');
+      }
     }
   });
 
   function spawnParticle(x, y, type) {
     if (particles.length > 75) return;
-    const auroraColors = new Array(
+    const auroraColors = [
       'rgba(72, 187, 120,',
       'rgba(56, 178, 172,',
       'rgba(129, 230, 217,',
-'rgba(237, 100, 166,',
+      'rgba(237, 100, 166,',
       'rgba(183, 148, 244,'
-    );
+    ];
     particles.push({
       x: x + (Math.random() - 0.5) * 10,
       y: y + (Math.random() - 0.5) * 10,
@@ -2969,7 +2336,7 @@ const s = spine[i];
       life: 1,
       size: type === 'zzz' ? 11 : (type === 'aurora' ? 2.4 + Math.random() * 3.5 : 1.6 + Math.random() * 2.2),
       colorPrefix: type === 'aurora'
-        ? auroraColors.at(Math.floor(Math.random() * auroraColors.length))
+        ? auroraColors[Math.floor(Math.random() * auroraColors.length)]
         : (Math.random() > 0.4 ? 'rgba(236, 201, 75,' : 'rgba(206, 74, 126,'),
       type: type
     });
@@ -3027,7 +2394,7 @@ const s = spine[i];
   function update() {
     const scale = getScale();
     const segLen = 4.4 * scale;
-    const head = spine.at(0);
+    const head = spine[0];
 
     if (state === 'to_god' || state === 'wargod' || state === 'to_dragon') {
       tick += 0.08;
@@ -3039,10 +2406,10 @@ const s = spine[i];
         morphProgress = easeInOutCubic(rawT);
 
         for (let i = 0; i < NUM_SEGMENTS; i++) {
-          const snap = snapshotSpine.at(i) || spine.at(i);
+          const snap = snapshotSpine[i] || spine[i];
           const target = getTargetGodSpine(i, cx, cy, s);
           const swirl = Math.sin(rawT * Math.PI) * 28 * scale * (1 - i / NUM_SEGMENTS);
-          const seg = spine.at(i);
+          const seg = spine[i];
 
           seg.x = lerp(snap.x, target.x, morphProgress) + Math.cos(rawT * 8 + i * 0.25) * swirl;
           seg.y = lerp(snap.y, target.y, morphProgress);
@@ -3050,7 +2417,7 @@ const s = spine[i];
         }
 
         if (Math.random() < 0.75) {
-          const randSeg = spine.at(Math.floor(Math.random() * NUM_SEGMENTS));
+          const randSeg = spine[Math.floor(Math.random() * NUM_SEGMENTS)];
           spawnParticle(randSeg.x, randSeg.y, Math.random() > 0.4 ? 'aurora' : 'gold');
         }
         if (Math.random() < 0.6) spawnLotusPetal(false);
@@ -3064,7 +2431,7 @@ const s = spine[i];
         morphProgress = 1;
         for (let i = 0; i < NUM_SEGMENTS; i++) {
           const target = getTargetGodSpine(i, cx, cy, s);
-          const seg = spine.at(i);
+          const seg = spine[i];
           seg.x = target.x;
           seg.y = target.y;
           seg.angle = target.angle;
@@ -3100,7 +2467,7 @@ const s = spine[i];
           const wave = Math.sin(tick * 1.4 - i * 0.35) * 6 * scale * easeInOutCubic(rawT);
           const dX = dragonHeadX - Math.cos(heading) * i * segLen + Math.cos(heading + Math.PI / 2) * wave;
           const dY = dragonHeadY - Math.sin(heading) * i * segLen + Math.sin(heading + Math.PI / 2) * wave;
-          const seg = spine.at(i);
+          const seg = spine[i];
 
           seg.x = lerp(dX, godPt.x, morphProgress);
           seg.y = lerp(dY, godPt.y, morphProgress);
@@ -3108,7 +2475,7 @@ const s = spine[i];
         }
 
         if (Math.random() < 0.7) {
-          const randSeg = spine.at(Math.floor(Math.random() * NUM_SEGMENTS));
+          const randSeg = spine[Math.floor(Math.random() * NUM_SEGMENTS)];
           spawnParticle(randSeg.x, randSeg.y, Math.random() > 0.45 ? 'gold' : 'aurora');
         }
 
@@ -3121,7 +2488,7 @@ const s = spine[i];
       }
 
       for (let i = lotusPetals.length - 1; i >= 0; i--) {
-        const pt = lotusPetals.at(i);
+        const pt = lotusPetals[i];
         pt.swayPhase += pt.swaySpeed;
         pt.flipPhase += pt.flipSpeed;
         const glide = Math.sin(pt.swayPhase);
@@ -3132,7 +2499,7 @@ const s = spine[i];
       }
 
       for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles.at(i);
+        const p = particles[i];
         p.x += p.vx;
         p.y += p.vy;
         p.life -= 0.018;
@@ -3149,41 +2516,55 @@ const s = spine[i];
 
     if (state === 'sleeping') {
       tick += 0.03;
-      const spot = getSleepSpot();
-      const breathe = Math.sin(tick * 1.5) * 1.3 * scale;
-      head.x += (spot.x - head.x) * 0.08;
-      head.y += (spot.y + breathe - head.y) * 0.08;
-      head.angle = 0.1;
+      const borderR = (loti.ringRadius || Math.max(26, loti.radius - (isMobile() ? 18 : 24))) + 1;
+      const breathe = Math.sin(tick * 1.5) * 1.0 * scale;
+      const r = borderR + breathe;
+      const headTheta = -Math.PI * 0.12;
+
+      const goalHeadX = loti.x + Math.cos(headTheta) * r;
+      const goalHeadY = loti.y + Math.sin(headTheta) * r;
+      head.x += (goalHeadX - head.x) * 0.14;
+      head.y += (goalHeadY - head.y) * 0.14;
+      head.angle = headTheta + Math.PI / 2;
 
       for (let i = 1; i < NUM_SEGMENTS; i++) {
-        const prev = spine.at(i - 1);
-        const curr = spine.at(i);
-        const curlAngle = -0.115 * i + Math.sin(tick + i * 0.2) * 0.03;
-        curr.angle = curlAngle;
-        curr.x = prev.x - Math.cos(curlAngle) * (segLen * 0.9);
-        curr.y = prev.y - Math.sin(curlAngle) * (segLen * 0.9);
+        const curr = spine[i];
+        const theta = headTheta - (i * segLen * 0.96) / borderR;
+        const goalX = loti.x + Math.cos(theta) * r;
+        const goalY = loti.y + Math.sin(theta) * r;
+        curr.x += (goalX - curr.x) * 0.16;
+        curr.y += (goalY - curr.y) * 0.16;
+        curr.angle = theta + Math.PI / 2;
       }
-      if (Math.random() < 0.025) spawnParticle(head.x + 8 * scale, head.y - 8 * scale, 'zzz');
+
+      if (Math.random() < 0.025) {
+        spawnParticle(head.x + 6 * scale, head.y - 10 * scale, 'zzz');
+      }
     } else if (state === 'sinking') {
       tick += 0.06;
-      const spot = getSleepSpot();
-      const dx = spot.x - head.x;
-      const dy = spot.y - head.y;
+      const borderR = (loti.ringRadius || Math.max(26, loti.radius - (isMobile() ? 18 : 24))) + 1;
+      const headTheta = -Math.PI * 0.12;
+      const goalX = loti.x + Math.cos(headTheta) * borderR;
+      const goalY = loti.y + Math.sin(headTheta) * borderR;
+
+      const dx = goalX - head.x;
+      const dy = goalY - head.y;
       const dist = Math.hypot(dx, dy) || 1;
-      if (dist < 15) {
-        state = 'sleeping';
+      if (dist < 22) {
+state = 'sleeping';
         speed = 0;
       } else {
         const desiredAngle = Math.atan2(dy, dx);
-        heading = steerTowards(heading, desiredAngle, 0.07);
-        speed += (2.1 - speed) * 0.08;
+        heading = steerTowards(heading, desiredAngle, 0.18);
+        const approachSpeed = Math.min(2.6, Math.max(0.75, dist * 0.07));
+        speed += (approachSpeed - speed) * 0.15;
         head.x += Math.cos(heading) * speed;
         head.y += Math.sin(heading) * speed;
         head.angle = heading;
       }
       for (let i = 1; i < NUM_SEGMENTS; i++) {
-        const prev = spine.at(i - 1);
-        const curr = spine.at(i);
+        const prev = spine[i - 1];
+        const curr = spine[i];
         const angle = Math.atan2(prev.y - curr.y, prev.x - curr.x);
         curr.angle = angle;
         curr.x = prev.x - Math.cos(angle) * segLen;
@@ -3191,38 +2572,27 @@ const s = spine[i];
       }
     } else if (state === 'orbiting') {
       tick += isHoveringHorn ? 0.04 : 0.085;
-      if (isActuallyOrbiting && orbitEndTime === 0) {
-        orbitEndTime = Date.now() + (6000 + Math.random() * 2500);
-      }
       const angularSpeed = isHoveringHorn ? 0.015 : 0.042;
       orbitAngle += angularSpeed;
+
       const goalX = loti.x + Math.cos(orbitAngle) * loti.radius;
       const goalY = loti.y + Math.sin(orbitAngle) * loti.radius;
-      const desiredAngle = Math.atan2(goalY - head.y, goalX - head.x);
-      heading = steerTowards(heading, desiredAngle, isHoveringHorn ? 0.04 : 0.14);
-      const targetSpeed = isHoveringHorn ? 0.8 : (distToLoti > loti.radius + 40 ? 3.2 : loti.radius * angularSpeed);
-      speed += (targetSpeed - speed) * 0.12;
-      head.x += Math.cos(heading) * speed;
-      head.y += Math.sin(heading) * speed;
-      head.angle = heading;
+      head.x += (goalX - head.x) * 0.22;
+      head.y += (goalY - head.y) * 0.22;
+      head.angle = orbitAngle + Math.PI / 2;
 
       for (let i = 1; i < NUM_SEGMENTS; i++) {
-        const prev = spine.at(i - 1);
-        const curr = spine.at(i);
+        const prev = spine[i - 1];
+        const curr = spine[i];
         const angle = Math.atan2(prev.y - curr.y, prev.x - curr.x);
         curr.angle = angle;
         curr.x = prev.x - Math.cos(angle) * segLen;
         curr.y = prev.y - Math.sin(angle) * segLen;
       }
-      if (isActuallyOrbiting && Math.random() < 0.65) {
-        const randSeg = spine.at(Math.floor(Math.random() * NUM_SEGMENTS));
+
+      if (Math.random() < 0.65) {
+        const randSeg = spine[Math.floor(Math.random() * NUM_SEGMENTS)];
         spawnParticle(randSeg.x, randSeg.y, 'aurora');
-      }
-if (orbitEndTime > 0 && Date.now() > orbitEndTime && !isHoveringHorn) {
-        state = 'swimming';
-        orbitEndTime = 0;
-        targetX = width * (0.25 + Math.random() * 0.45);
-        targetY = height * (0.2 + Math.random() * 0.45);
       }
     } else {
       tick += isHoveringHorn ? 0.035 : 0.075;
@@ -3235,8 +2605,7 @@ if (orbitEndTime > 0 && Date.now() > orbitEndTime && !isHoveringHorn) {
       if (!isHoveringHorn && mDist < 130 && mDist > 0) {
         goalX = head.x + (mdx / mDist) * 180;
         goalY = head.y + (mdy / mDist) * 180;
-        const midSeg = spine.at(16);
-        if (Math.random() < 0.35) spawnParticle(midSeg.x, midSeg.y, 'gold');
+        if (Math.random() < 0.35) spawnParticle(spine.at(16).x, spine.at(16).y, 'gold');
       }
       const desiredAngle = Math.atan2(goalY - head.y, goalX - head.x);
       heading = steerTowards(heading, desiredAngle, isHoveringHorn ? 0.02 : 0.048);
@@ -3255,8 +2624,8 @@ if (orbitEndTime > 0 && Date.now() > orbitEndTime && !isHoveringHorn) {
       if (head.y > height - pad) targetY = height * 0.4;
 
       for (let i = 1; i < NUM_SEGMENTS; i++) {
-        const prev = spine.at(i - 1);
-        const curr = spine.at(i);
+        const prev = spine[i - 1];
+        const curr = spine[i];
         const angle = Math.atan2(prev.y - curr.y, prev.x - curr.x);
         curr.angle = angle;
         curr.x = prev.x - Math.cos(angle) * segLen;
@@ -3268,16 +2637,15 @@ if (orbitEndTime > 0 && Date.now() > orbitEndTime && !isHoveringHorn) {
       }
     }
 
-    const sides = new Array(-1, 1);
-    sides.forEach((side, idx) => {
-      const wChain = whiskers.at(idx);
-      const wRoot = wChain.at(0);
+    const wSides = new Array(-1, 1);
+    wSides.forEach((side, idx) => {
+      const wChain = whiskers[idx];
       const rootAngle = head.angle + side * 0.35;
-      wRoot.x = head.x + Math.cos(rootAngle) * (11 * scale);
-      wRoot.y = head.y + Math.sin(rootAngle) * (11 * scale);
+      wChain.at(0).x = head.x + Math.cos(rootAngle) * (11 * scale);
+      wChain.at(0).y = head.y + Math.sin(rootAngle) * (11 * scale);
       for (let j = 1; j < wChain.length; j++) {
-        const p = wChain.at(j - 1);
-        const c = wChain.at(j);
+        const p = wChain[j - 1];
+        const c = wChain[j];
         const driftAngle = head.angle + Math.PI + side * (0.42 + Math.sin(tick + j * 0.55) * 0.25);
         c.x += (p.x + Math.cos(driftAngle) * (5.2 * scale) - c.x) * 0.32;
         c.y += (p.y + Math.sin(driftAngle) * (5.2 * scale) - c.y) * 0.32;
@@ -3289,7 +2657,7 @@ if (orbitEndTime > 0 && Date.now() > orbitEndTime && !isHoveringHorn) {
     hornBtn.style.transform = `translate3d(${hornCenterX}px, ${hornCenterY}px, 0)`;
 
     for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles.at(i);
+      const p = particles[i];
       p.x += p.vx;
       p.y += p.vy;
       p.life -= p.type === 'zzz' ? 0.015 : (p.type === 'aurora' ? 0.018 : 0.022);
@@ -3440,7 +2808,8 @@ if (orbitEndTime > 0 && Date.now() > orbitEndTime && !isHoveringHorn) {
           botGrad.addColorStop(1, '#E2E8F0');
           ctx.beginPath();
           ctx.moveTo(0, 0);
-          ctx.quadraticCurveTo(fLen * 0.55, fWidth * 0.85, fLen, 0);
+
+ctx.quadraticCurveTo(fLen * 0.55, fWidth * 0.85, fLen, 0);
           ctx.closePath();
           ctx.fillStyle = botGrad;
           ctx.fill();
@@ -3452,8 +2821,7 @@ if (orbitEndTime > 0 && Date.now() > orbitEndTime && !isHoveringHorn) {
           ctx.lineWidth = 0.9 * s;
           ctx.stroke();
 
-          
-ctx.restore();
+          ctx.restore();
         }
 
         for (let i = 0; i < 11; i++) {
@@ -3708,7 +3076,8 @@ ctx.restore();
       }
 
       if (p < 0.7) {
-        ctx.globalAlpha = 1 - p / 0.7;
+
+ctx.globalAlpha = 1 - p / 0.7;
         const clawSpreads = new Array(-0.35, 0, 0.35);
         clawSpreads.forEach(clawSpread => {
           const clawAngle = dShin + clawSpread;
@@ -3749,8 +3118,7 @@ ctx.restore();
       const tailSpreads = new Array(-0.32, 0, 0.32);
       tailSpreads.forEach((spread, idx) => {
         const len = (idx === 1 ? 26 : 19) * scale * (1 - p * 0.4);
-
-const wave = Math.sin(tick * 1.6 - idx * 0.6) * (state === 'sleeping' ? 0.06 : 0.28) * (1 - p);
+        const wave = Math.sin(tick * 1.6 - idx * 0.6) * (state === 'sleeping' ? 0.06 : 0.28) * (1 - p);
         const tailAngle = tailBase.angle + Math.PI + spread * (1 - p) + wave;
         const endX = tailBase.x + Math.cos(tailAngle) * len;
         const endY = tailBase.y + Math.sin(tailAngle) * len;
@@ -3996,7 +3364,7 @@ const wave = Math.sin(tick * 1.6 - idx * 0.6) * (state === 'sleeping' ? 0.06 : 0
           ctx.beginPath();
           ctx.moveTo(baseX, baseY - 2.2 * s);
           ctx.quadraticCurveTo(ctrlX, ctrlY - 1.5 * s, tipX, tipY);
-          ctx.quadraticCurveTo(ctrlX, ctrlY + 1.5 * s, baseX, baseY + 2.2 * s);
+ ctx.quadraticCurveTo(ctrlX, ctrlY + 1.5 * s, baseX, baseY + 2.2 * s);
           ctx.closePath();
           ctx.fillStyle = hornGrad;
           ctx.fill();
@@ -4054,7 +3422,7 @@ const wave = Math.sin(tick * 1.6 - idx * 0.6) * (state === 'sleeping' ? 0.06 : 0
       const tilt = Math.sin(pt.flipPhase);
       const curve = Math.cos(pt.swayPhase) * 0.28;
       const scaleY = 0.42 + Math.abs(tilt) * 0.58;
-const w = pt.size * 0.68;
+      const w = pt.size * 0.68;
       const h = pt.size * 1.15;
 
       ctx.save();
@@ -4097,7 +3465,8 @@ const w = pt.size * 0.68;
 
       ctx.strokeStyle = 'rgba(184, 50, 128, 0.13)';
       ctx.lineWidth = 0.65;
-      new Array(-0.35, 0, 0.35).forEach(veinOffset => {
+      const veins = new Array(-0.35, 0, 0.35);
+      veins.forEach(veinOffset => {
         ctx.beginPath();
         ctx.moveTo(0, h * 0.85);
         ctx.quadraticCurveTo(w * (veinOffset + curve * 0.4), 0, 0, -h * 0.88);
@@ -4113,7 +3482,7 @@ const w = pt.size * 0.68;
     const loti = getLotiCenter();
     const shift = tick * 0.5;
     ctx.save();
-    ctx.globalAlpha = 0.4;
+    ctx.globalAlpha = 0.35;
 
     const haloRadius = loti.radius + 42 * scale;
     const haloGrad = ctx.createRadialGradient(loti.x, loti.y, loti.radius * 0.5, loti.x, loti.y, haloRadius);
@@ -4157,8 +3526,7 @@ const w = pt.size * 0.68;
     ctx.beginPath();
     ctx.moveTo(head.x, head.y);
     for (let i = 1; i < NUM_SEGMENTS; i++) {
-      const segPt = spine.at(i);
-      ctx.lineTo(segPt.x, segPt.y);
+      ctx.lineTo(spine.at(i).x, spine.at(i).y);
     }
     ctx.strokeStyle = bodyAurora;
     ctx.lineWidth = 16 * scale;
@@ -4202,6 +3570,8 @@ const w = pt.size * 0.68;
   loop();
 })();
 </script>
+
+ 
 
 
 </body>
