@@ -2642,7 +2642,7 @@ state = 'sleeping';
           for (let i = 0; i < 6; i++) spawnParticle(foodPellet.x, foodPellet.y, i % 2 === 0 ? 'heart' : 'bubble');
           foodPellet = null;
         }
-      } else if (!isHoveringHorn && mDist < 130 && mDist > 0) {
+      } else if (!isHoveringHorn && mDist < 80 && mDist > 0) {
         if (mouseSpeed > 18) {
           goalX = head.x + (mdx / mDist) * 180;
           goalY = head.y + (mdy / mDist) * 180;
