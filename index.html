@@ -1218,21 +1218,6 @@ function performSearch() {
             <td class="col-catName">${displayCatName}</td>
             <td class="ml-highlight col-ml">${item.ml}</td>
             <td>${item.note}</td>
-let tableRows = "";
-    filteredResults.forEach(item => {
-        const displayFunc = isEn ? (item.function_en || item.function_vi) : item.function_vi;
-        const displayCatName = isEn ? (item.cat_name_en || item.cat_name_vi) : item.cat_name_vi;
-        const displaySource = isEn ? (item.source_en || item.source_vi) : item.source_vi;
-
-        tableRows += `<tr>
-            <td class="col-ins"><b>${item.ins}</b></td>
-            <td class="col-viName">${item.vietnamese_name}</td>
-            <td class="col-enName">${item.english_name}</td>
-            <td class="col-func">${displayFunc}</td>
-            <td class="col-catNo">${item.cat_no}</td>
-            <td class="col-catName">${displayCatName}</td>
-            <td class="ml-highlight col-ml">${item.ml}</td>
-            <td>${item.note}</td>
             <td><small style="color: #718096;">${displaySource}</small></td>
         </tr>`;
     });
