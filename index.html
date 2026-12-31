@@ -2025,7 +2025,8 @@ function switchTab(mode, btn) {
     if (e.key === 'Enter') sendLotiMessage();
   });
 </script>
-<!-- AXOLOTL <-> CHIẾN THẦN 3D & QUẢ CẦU PHA LÊ + BÓNG ĐÁ (BẢN TỐI ƯU MƯỢT) -->
+
+<!-- AXOLOTL <-> CHIẾN THẦN 3D & QUẢ CẦU PHA LÊ + BÓNG ĐÁ (BẢN HOÀN CHỈNH) -->
 <style>
   #dragon-horn-btn {
     position: fixed; top: 0; left: 0; width: 28px; height: 28px;
@@ -2057,15 +2058,16 @@ function switchTab(mode, btn) {
   const clamp01 = v => Math.max(0, Math.min(1, v));
   const easeInOut = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
-  // Tối ưu: Lưu đệm vị trí nút Loti để không quét DOM 60 lần/giây
+  // Lưu đệm vị trí nút Loti để tối ưu hiệu năng
   let cachedLoti = null;
   function computeLoti() {
-    const els = Array.of(
-      document.getElementById('loti-btn'),
-      ...document.querySelectorAll('[id*="loti" i],[class*="loti" i],img[alt*="loti" i],img[src*="loti" i]')
-    ).filter(Boolean);
+    const lotiCandidates = Array.from(document.querySelectorAll('button, a, img')).filter(el => {
+      const info = `${el.id || ''} ${typeof el.className === 'string' ? el.className : ''} ${el.alt || ''} ${el.src || ''}`;
+      return /loti/i.test(info);
+    });
+    const els = Array.of(document.getElementById('loti-btn'), ...lotiCandidates).filter(Boolean);
     for (const el of els) {
-      const r = (el.closest('button,a') || el).getBoundingClientRect();
+      const r = (el.closest('button, a') || el).getBoundingClientRect();
       if (r.width >= 24 && r.width <= 140 && r.height >= 24 && r.height <= 140 && r.right > width * 0.5 && r.bottom > height * 0.5) {
         const ringR = Math.max(r.width, r.height) / 2;
         return { x: r.left + r.width / 2, y: r.top + r.height / 2, radius: ringR + (isMobile() ? 18 : 24), ringR };
@@ -2083,11 +2085,29 @@ function switchTab(mode, btn) {
   });
 
   let state = 'orbiting', isHoverHorn = false, isHoverBody = false;
-  let orbitAngle = -Math.PI * 0.5, auroraAlpha = 1, frameCount = 0;
+  let orbitAngle = -Math.PI * 0.5, auroraAlpha = 1;
   let mouseSpeed = 0, foodPellet = null, glassBall = null, eatCount = 0, petalSpray = 0;
   let morphStart = 0, morphP = 0, warGodEnd = 0, tick = 0;
   let heading = 0.2, speed = 1.7, targetX = width * 0.3, targetY = height * 0.5;
   let mouseX = -9999, mouseY = -9999;
+
+  // Biến trạng thái đậu & vẫy đuôi trên nút Tra cứu
+  let headingToBtn = false, perchEnd = 0, perchWag = false, perchDir = 1, nextPerchTime = Date.now() + 8000;
+  let perchFloorY = 0, orbitEnd = 0;
+  function getSearchBtnPos() {
+    const btn = document.querySelector('.search-btn');
+    if (!btn) return null;
+    const r = btn.getBoundingClientRect();
+    if (r.width < 40 || r.height < 20 || r.top < 20 || r.bottom > height - 10) return null;
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    const margin = Math.min(18 * getScale(), r.width * 0.2);
+    return {
+      x: dir === 1 ? (r.right - margin) : (r.left + margin),
+      y: r.top - 2 * getScale(),
+      floorY: r.top,
+      dir
+    };
+  }
 
   const MORPH_MS = 1600, HOLD_MS = 4000, NUM_SEG = 32;
   const lotusPetals = new Array(), snapshotSpine = new Array(), particles = new Array();
@@ -2201,24 +2221,24 @@ function switchTab(mode, btn) {
 
   function triggerWarGod() {
     playDivineSound();
-    state = 'to_god'; morphStart = Date.now(); morphP = 0;
+    state = 'to_god'; morphStart = Date.now(); morphP = 0; perchP = 0; headingToBtn = false;
     lotusPetals.length = 0; foodPellet = null; glassBall = null; petalSpray = 0;
     hornBtn.style.display = 'none';
     for (let i = 0; i < 30; i++) spawnLotus(true);
     snapshotSpine.splice(0, snapshotSpine.length, ...spine.map(s => ({ ...s })));
     for (let i = 0; i < 24; i++) spawnPart(spine.at(0).x, spine.at(0).y, i % 2 ? 'gold' : 'aurora');
   }
-
-  function checkSearch() {
-    const box = document.querySelector('.search-box, input[type="text"], input[type="search"], input:not([type])');
+ function checkSearch() {
+    const box = document.querySelector('.search-box') || Array.from(document.querySelectorAll('input')).find(i => !i.type || i.type === 'text' || i.type === 'search');
     const val = box ? box.value.trim().toLowerCase() : '';
-    if (val.includes('axolotl')) {
+if (val.includes('axolotl')) {
       setTimeout(() => document.querySelectorAll('div,p,span').forEach(el => {
         if (el.textContent && el.textContent.includes('Không tìm thấy') && el.textContent.trim().length < 150) el.innerHTML = '';
       }), 20);
       if (!Array.of('to_god', 'wargod', 'to_dragon').includes(state)) triggerWarGod();
     } else if (val.length > 0 && state === 'swimming' && box) {
       const r = box.getBoundingClientRect();
+      headingToBtn = false;
       targetX = r.left + r.width * 0.5; targetY = r.bottom + 35;
       for (let i = 0; i < 5; i++) spawnPart(spine.at(0).x, spine.at(0).y, 'heart');
     }
@@ -2230,12 +2250,28 @@ function switchTab(mode, btn) {
 
   setInterval(() => {
     if (state !== 'swimming' || foodPellet || glassBall) return;
+    if (!headingToBtn && Date.now() >= nextPerchTime && Math.random() < 0.15) {
+      const pos = getSearchBtnPos();
+      if (pos) {
+        headingToBtn = true;
+        targetX = pos.x;
+        targetY = pos.y;
+        perchFloorY = pos.floorY;
+        perchDir = pos.dir;
+        return;
+      }
+    }
+    if (!headingToBtn && Math.random() < 0.15) {
+      const loti = getLoti();
+      state = 'orbiting';
+      orbitEnd = Date.now() + 7500;
+      orbitAngle = Math.atan2(spine.at(0).y - loti.y, spine.at(0).x - loti.x);
+      return;
+    }
+    headingToBtn = false;
     targetX = 110 + Math.random() * Math.max(140, width - 220);
     targetY = 110 + Math.random() * Math.max(140, height - 220);
-  }, 4200);
-
-  let frameTick = 0;
-  const readLoti = getLoti;
+  }, 4000);
 
   window.addEventListener('mousemove', e => {
     if (mouseX > -9000) mouseSpeed = Math.hypot(e.clientX - mouseX, e.clientY - mouseY);
@@ -2251,20 +2287,21 @@ function switchTab(mode, btn) {
     if (hitBody) {
       const h = spine.at(0), loti = getLoti();
       if (state === 'orbiting') {
-        state = 'swimming'; heading = Math.atan2(h.y - loti.y, h.x - loti.x); speed = 2.6;
+        state = 'swimming'; headingToBtn = false; heading = Math.atan2(h.y - loti.y, h.x - loti.x); speed = 2.6;
         targetX = width * (0.25 + Math.random() * 0.45); targetY = height * (0.2 + Math.random() * 0.45);
         for (let i = 0; i < 14; i++) spawnPart(h.x, h.y, 'gold');
-      } else if (Array.of('swimming', 'sleeping', 'sinking').includes(state)) {
-        state = 'orbiting'; foodPellet = null; glassBall = null; orbitAngle = Math.atan2(h.y - loti.y, h.x - loti.x);
+      } else if (Array.of('swimming', 'sleeping', 'sinking', 'perching').includes(state)) {
+        state = 'orbiting'; headingToBtn = false; foodPellet = null; glassBall = null; orbitAngle = Math.atan2(h.y - loti.y, h.x - loti.x);
         hornBtn.title = 'Nhấn vào sừng để ru ngủ Axolotl';
         for (let i = 0; i < 16; i++) spawnPart(h.x, h.y, 'aurora');
       }
     }
   });
 
-  // Nhấp đúp chuột -> Ngẫu nhiên thức ăn hoặc 1 trong 3 quả bóng (pha lê trơn, pha lê đa diện, bóng đá Việt Nam)
+  // Nhấp đúp chuột -> Ngẫu nhiên thức ăn hoặc 1 trong 3 quả bóng
   window.addEventListener('dblclick', e => {
     if (e.target?.closest('#dragon-horn-btn, button, input, select, textarea, a, label') || morphP > 0.001) return;
+    headingToBtn = false;
 
     if (Math.random() < 0.35) {
       const menu = Array.of('pellet', 'shrimp', 'worm');
@@ -2283,7 +2320,7 @@ function switchTab(mode, btn) {
       for (let i = 0; i < 6; i++) spawnPart(e.clientX, e.clientY, 'aurora');
     }
 
-    if (Array.of('sleeping', 'orbiting', 'sinking').includes(state)) {
+    if (Array.of('sleeping', 'orbiting', 'sinking', 'perching').includes(state)) {
       state = 'swimming';
       hornBtn.title = 'Nhấn vào sừng để ru ngủ Axolotl';
     }
@@ -2292,7 +2329,8 @@ function switchTab(mode, btn) {
   hornBtn.addEventListener('mouseenter', () => isHoverHorn = true);
   hornBtn.addEventListener('mouseleave', () => isHoverHorn = false);
   hornBtn.addEventListener('click', () => {
-    if (state === 'swimming' || state === 'orbiting') {
+    headingToBtn = false;
+    if (state === 'swimming' || state === 'orbiting' || state === 'perching') {
       state = 'sinking'; foodPellet = null; glassBall = null; hornBtn.title = 'Nhấn vào sừng để đánh thức Axolotl';
     } else {
       state = 'swimming'; heading = -Math.PI * 0.35; speed = 2.6;
@@ -2328,13 +2366,11 @@ function switchTab(mode, btn) {
     : { x: cx, y: lerp(cy - 2 * s, cy + 148 * s, (i - 15) / (NUM_SEG - 16)), angle: Math.PI / 2 };
 
   function update() {
-    frameTick++;
-    if (frameTick % 90 === 0) cachedLoti = getLoti();
-
     const scale = getScale(), segLen = 4.4 * scale, head = spine.at(0), now = Date.now();
 
     if (Array.of('to_god', 'wargod', 'to_dragon').includes(state)) {
       tick += 0.08;
+      perchP = 0;
       const { cx, cy, s } = godMetrics();
       if (state === 'to_god') {
         const raw = clamp01((now - morphStart) / MORPH_MS);
@@ -2369,11 +2405,46 @@ function switchTab(mode, btn) {
       }
     } else {
       morphP = 0;
-      const loti = readLoti();
+      const loti = getLoti();
       const nearLoti = state === 'orbiting' && Math.hypot(head.x - loti.x, head.y - loti.y) <= loti.radius + 45;
       auroraAlpha = nearLoti ? Math.min(1, auroraAlpha + 0.03) : Math.max(0, auroraAlpha - 0.035);
 
-      if (state === 'sleeping') {
+      if (state === 'perching') {
+        const isCrawling = now < perchEnd - 8000;
+        tick += isCrawling ? 0.08 : (perchWag ? 0.075 : 0.025);
+        if (isCrawling) {
+          head.x += perchDir * 0.35 * scale;
+        }
+        head.y += ((perchFloorY - 2 * scale) - head.y) * 0.25;
+        const baseAng = (perchDir === 1 ? 0.1 : Math.PI - 0.1);
+        head.angle = steer(head.angle, baseAng, 0.18);
+
+        spine.forEach((c, i) => {
+          if (i === 0) return;
+          const archY = -Math.sin((i / (NUM_SEG - 1)) * Math.PI) * 5.2 * scale;
+          const tailCurl = i > 22 ? -Math.pow((i - 22) / 9, 1.5) * 8 * scale : 0;
+          const wagY = (!isCrawling && perchWag && i > 20) ? Math.sin(tick * 2.0 - i * 0.25) * ((i - 20) * 0.35 * scale) : 0;
+          const tx = head.x - perchDir * (i * segLen);
+          const ty = head.y + archY + tailCurl + wagY;
+          c.x += (tx - c.x) * 0.24;
+          c.y += (ty - c.y) * 0.24;
+          const p = spine.at(i - 1);
+          c.angle = Math.atan2(p.y - c.y, p.x - c.x);
+        });
+
+        if (!isCrawling && perchWag && Math.random() < 0.03) spawnPart(spine.at(NUM_SEG - 1).x, spine.at(NUM_SEG - 1).y, 'gold');
+        if (!isCrawling && !perchWag && Math.random() < 0.015) spawnPart(head.x, head.y - 8 * scale, 'heart');
+
+        if (now >= perchEnd) {
+          state = 'swimming';
+          headingToBtn = false;
+          nextPerchTime = now + 14000;
+          heading = -Math.PI * 0.35;
+          speed = 2.3;
+          targetX = width * (0.25 + Math.random() * 0.5);
+          targetY = height * (0.55 + Math.random() * 0.25);
+        }
+      } else if (state === 'sleeping') {
         tick += 0.03;
         const r = loti.ringR + 1 + Math.sin(tick * 1.5) * scale, hTheta = -Math.PI * 0.12;
         spine.forEach((c, i) => {
@@ -2382,7 +2453,6 @@ function switchTab(mode, btn) {
           c.y += (loti.y + Math.sin(th) * r - c.y) * (i ? 0.16 : 0.14);
           c.angle = th + Math.PI / 2;
         });
-        // Đã bỏ hiệu ứng thở bong bóng khi ngủ, chỉ giữ chữ z
         if (Math.random() < 0.025) spawnPart(head.x + 6 * scale, head.y - 10 * scale, 'zzz');
       } else if (state === 'sinking') {
         tick += 0.06;
@@ -2403,6 +2473,7 @@ function switchTab(mode, btn) {
         head.angle = orbitAngle + Math.PI / 2;
         followSpine(segLen);
         if (Math.random() < 0.55) { const rs = spine.at(Math.floor(Math.random() * NUM_SEG)); spawnPart(rs.x, rs.y, 'aurora'); }
+        if (orbitEnd > 0 && now >= orbitEnd) { orbitEnd = 0; state = 'swimming'; }
       } else {
         tick += isHoverHorn ? 0.035 : 0.075;
         let gx = targetX, gy = targetY, isPet = false, isHuggingBall = false;
@@ -2423,7 +2494,8 @@ function switchTab(mode, btn) {
             if (glassBall.y > height - ballR - 12) { glassBall.y = height - ballR - 12; glassBall.vy = -Math.abs(glassBall.vy) * 0.8; }
           }
         }
-const handleBallHit = (pushVx, pushVy) => {
+
+        const handleBallHit = (pushVx, pushVy) => {
           glassBall.hits++;
           glassBall.cooldown = now + 450;
           playCrystalChime(glassBall.hits);
@@ -2485,6 +2557,7 @@ const handleBallHit = (pushVx, pushVy) => {
             }
           }
         } else if (!isHoverHorn && mDist < 50 && mDist > 0) {
+          headingToBtn = false;
           if (mouseSpeed > 18) {
             gx = head.x + (mdx / mDist) * 180; gy = head.y + (mdy / mDist) * 180;
             if (Math.random() < 0.35) spawnPart(spine.at(16).x, spine.at(16).y, 'gold');
@@ -2496,12 +2569,20 @@ const handleBallHit = (pushVx, pushVy) => {
         mouseSpeed *= 0.85;
 
         if (!isHuggingBall) {
-          const hasTarget = Boolean(foodPellet || glassBall);
+          const hasTarget = Boolean(foodPellet || glassBall || headingToBtn);
           heading = steer(heading, Math.atan2(gy - head.y, gx - head.x), isHoverHorn ? 0.02 : (hasTarget ? 0.13 : 0.048));
-          const tSpd = isHoverHorn ? 0.45 : (hasTarget ? 3.3 : (isPet ? 0.75 : (mDist < 50 ? 3.1 : 1.85)));
+          const tSpd = isHoverHorn ? 0.45 : (hasTarget ? (headingToBtn ? 2.6 : 3.3) : (isPet ? 0.75 : (mDist < 50 ? 3.1 : 1.85)));
           speed += (tSpd - speed) * 0.06;
           const mAng = heading + Math.sin(tick * 1.35) * (isHoverHorn ? 0.05 : 0.26);
           head.x += Math.cos(mAng) * speed; head.y += Math.sin(mAng) * speed; head.angle = mAng;
+        }
+
+        if (headingToBtn && !foodPellet && !glassBall && Math.hypot(gx - head.x, gy - head.y) < 15 * scale) {
+          state = 'perching';
+          perchEnd = now + 9500;
+          perchWag = Math.random() < 0.55;
+          speed = 0;
+          for (let i = 0; i < 6; i++) spawnPart(head.x, head.y - 6 * scale, perchWag ? 'gold' : 'heart');
         }
 
         if (now < petalSpray) {
@@ -2549,7 +2630,7 @@ const handleBallHit = (pushVx, pushVy) => {
     stops.forEach(s => g.addColorStop(s.at(0), s.at(1)));
     return g;
   };
-  const redVelvet = (x1, y1, x2, y2) => mkGrad(x1, y1, x2, y2, Array.of(Array.of(0, '#2A040B'), Array.of(0.22, '#7F1D1D'), Array.of(0.42, '#DC2626'), Array.of(0.55, '#991B1B'), Array.of(0.85, '#580A14'), Array.of(1, '#1F0308')));
+const redVelvet = (x1, y1, x2, y2) => mkGrad(x1, y1, x2, y2, Array.of(Array.of(0, '#2A040B'), Array.of(0.22, '#7F1D1D'), Array.of(0.42, '#DC2626'), Array.of(0.55, '#991B1B'), Array.of(0.85, '#580A14'), Array.of(1, '#1F0308')));
   const silverMet = (x1, y1, x2, y2) => mkGrad(x1, y1, x2, y2, Array.of(Array.of(0, '#94A3B8'), Array.of(0.35, '#FFF'), Array.of(0.55, '#E2E8F0'), Array.of(0.85, '#64748B'), Array.of(1, '#CBD5E1')));
   const poly = (pts, fill, stroke, lw = 1) => {
     ctx.beginPath();
@@ -2559,10 +2640,13 @@ const handleBallHit = (pushVx, pushVy) => {
     if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
   };
 
+  
   function drawEntity(scale, p) {
     const { cx, cy, h: godH, s } = godMetrics();
     const head = spine.at(0), neck = spine.at(1), fAnc = spine.at(7), bAnc = spine.at(19), tail = spine.at(NUM_SEG - 1);
     const tilt = Math.sin(tick * 1.4) * 0.035 * p, sides = Array.of(-1, 1);
+
+   
 
     if (p > 0.02) {
       ctx.save(); ctx.globalAlpha = p;
@@ -2577,23 +2661,42 @@ const handleBallHit = (pushVx, pushVy) => {
       ctx.beginPath(); ctx.arc(0, 0, 108 * s * p, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(226,232,240,0.35)'; ctx.lineWidth = 1.8 * s; ctx.stroke();
       ctx.restore();
     }
-
+ if (state === 'perching' && p < 0.05) {
+      ctx.save();
+      const midSeg = spine.at(12);
+      const shY = (perchFloorY || (midSeg.y + 5 * scale)) + 1 * scale;
+      ctx.translate(midSeg.x, shY);
+      ctx.scale(1, 0.22);
+      const shGrad = ctx.createRadialGradient(0, 0, 2 * scale, 0, 0, 56 * scale);
+      shGrad.addColorStop(0, 'rgba(38, 6, 18, 0.55)');
+      shGrad.addColorStop(0.55, 'rgba(58, 10, 28, 0.28)');
+      shGrad.addColorStop(1, 'rgba(58, 10, 28, 0)');
+      ctx.beginPath();
+      ctx.arc(0, 0, 56 * scale, 0, Math.PI * 2);
+      ctx.fillStyle = shGrad;
+      ctx.fill();
+      ctx.restore();
+    }
     const flap = Math.sin(tick * 2.2) * 0.08 * p, maxSpan = Math.min(width * 0.33, 340 * s);
     sides.forEach(side => {
       const rx = lerp(fAnc.x, cx + side * 16 * s, p), ry = lerp(fAnc.y, cy - 46 * s, p);
       if (p < 0.75) {
-        const str = state === 'sleeping' ? -0.35 : Math.sin(tick * 1.35 + (side === 1 ? Math.PI : 0)) * 0.45 * (1 - p);
-        const hAng = lerp(fAnc.angle + side * Math.PI * 0.55 + str * 0.5, side === 1 ? -0.35 : Math.PI + 0.35, p);
-        const kx = rx + Math.cos(hAng) * lerp(10 * scale, 32 * s, p), ky = ry + Math.sin(hAng) * lerp(10 * scale, 32 * s, p);
-        const sAng = lerp(fAnc.angle + Math.PI + side * 0.45 + str * 0.4, side === 1 ? 0.15 : Math.PI - 0.15, p);
-        const fx = kx + Math.cos(sAng) * lerp(10 * scale, 45 * s, p), fy = ky + Math.sin(sAng) * lerp(10 * scale, 45 * s, p);
+        const isPerchCrawl = state === 'perching' && Date.now() < perchEnd - 8000;
+        const str = (state === 'sleeping' || (state === 'perching' && !isPerchCrawl)) ? -0.35 : Math.sin(tick * (isPerchCrawl ? 2.2 : 1.35) + (side === 1 ? Math.PI : 0)) * 0.45 * (1 - p);
+        const isPerchF = state === 'perching' && p < 0.05;
+        const isFarF = isPerchF && (side * perchDir < 0);
+        const fLen = lerp(10 * scale, 32 * s, p) * (isPerchF ? (isFarF ? 0.42 : 0.54) : 1);
+        const hAng = isPerchF ? (Math.PI * 0.5 + (isFarF ? -0.25 : 0.25) + str * 0.35) : lerp(fAnc.angle + side * Math.PI * 0.55 + str * 0.5, side === 1 ? -0.35 : Math.PI + 0.35, p);
+        const kx = rx + Math.cos(hAng) * fLen, ky = ry + Math.sin(hAng) * fLen;
+        const sAng = isPerchF ? (Math.PI * 0.5 + str * 0.25) : lerp(fAnc.angle + Math.PI + side * 0.45 + str * 0.4, side === 1 ? 0.15 : Math.PI - 0.15, p);
+        const fx = kx + Math.cos(sAng) * fLen, fy = ky + Math.sin(sAng) * fLen;
         ctx.save(); ctx.globalAlpha = 1 - clamp01((p - 0.35) / 0.4); ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy);
         ctx.strokeStyle = p > 0.3 ? '#880808' : '#9B2352'; ctx.lineWidth = lerp(3.2 * scale, 5 * s, p); ctx.stroke();
         Array.of(-0.35, 0, 0.35).forEach(cs => {
           const ca = sAng + cs * (1 + p * 0.8), cl = lerp(4.5 * scale, maxSpan * 0.45, p);
           ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx + Math.cos(ca) * cl, fy + Math.sin(ca) * cl);
-ctx.strokeStyle = p > 0.3 ? '#E2E8F0' : '#ECC94B'; ctx.lineWidth = lerp(1.4 * scale, 2.5 * s, p); ctx.stroke();
+          ctx.strokeStyle = p > 0.3 ? '#E2E8F0' : '#ECC94B'; ctx.lineWidth = lerp(1.4 * scale, 2.5 * s, p); ctx.stroke();
         });
         ctx.restore();
       }
@@ -2612,7 +2715,7 @@ ctx.strokeStyle = p > 0.3 ? '#E2E8F0' : '#ECC94B'; ctx.lineWidth = lerp(1.4 * sc
         }
         for (let i = 0; i < 11; i++) {
           const t = i / 10, fl = span * 0.66 * (1 - t * 0.35), fw = 15 * s * (0.4 + 0.6 * wt);
-          ctx.save(); ctx.rotate(lerp(0.35, -0.45 + t * 1.3, wt));
+ctx.save(); ctx.rotate(lerp(0.35, -0.45 + t * 1.3, wt));
           ctx.beginPath(); ctx.moveTo(0, -fw * 0.35); ctx.quadraticCurveTo(fl * 0.5, -fw * 0.9, fl, 0); ctx.quadraticCurveTo(fl * 0.5, fw * 0.8, 0, fw * 0.35);
           ctx.fillStyle = mkGrad(0, -fw * 0.5, fl, fw * 0.5, Array.of(Array.of(0, '#3B0712'), Array.of(0.5, '#991B1B'), Array.of(1, '#E2E8F0'))); ctx.fill();
           ctx.restore();
@@ -2635,11 +2738,17 @@ ctx.strokeStyle = p > 0.3 ? '#E2E8F0' : '#ECC94B'; ctx.lineWidth = lerp(1.4 * sc
         rPts.unshift(Array.of(sg.x + Math.cos(sg.angle + Math.PI / 2) * r, sg.y + Math.sin(sg.angle + Math.PI / 2) * r));
       }
       poly(Array.of(Array.of(neck.x, neck.y), ...lPts, ...rPts), mkGrad(head.x, head.y, tail.x, tail.y, Array.of(Array.of(0, '#9B2352'), Array.of(0.5, '#CE4A7E'), Array.of(0.85, '#E57A9E'), Array.of(1, '#ECC94B'))));
-      for (let i = 3; i < NUM_SEG - 3; i += 2) {
-        const sg = spine.at(i), sl = (4.5 - (i / NUM_SEG) * 2.5) * scale;
-        ctx.beginPath(); ctx.arc(sg.x, sg.y, 1.5 * scale, 0, Math.PI * 2); ctx.fillStyle = '#FAF089'; ctx.fill();
-        ctx.beginPath(); ctx.moveTo(sg.x, sg.y); ctx.lineTo(sg.x - Math.cos(sg.angle) * sl, sg.y - Math.sin(sg.angle) * sl);
-        ctx.strokeStyle = 'rgba(236,201,75,0.85)'; ctx.lineWidth = 1.4 * scale; ctx.stroke();
+      const isPerchPose = state === 'perching' && p < 0.05;
+      for (let i = 3; i < NUM_SEG - 2; i += 2) {
+        const sg = spine.at(i);
+        const bodyR = ((1 - Math.pow(i / (NUM_SEG - 1), 0.85)) * 5.2 + 1.2) * scale;
+        const sl = (isPerchPose ? (5.5 - (i / NUM_SEG) * 2.5) : (4.5 - (i / NUM_SEG) * 2.5)) * scale;
+        const spAng = isPerchPose ? (sg.angle - perchDir * Math.PI * 0.5) : (sg.angle + Math.PI);
+        const bx = isPerchPose ? (sg.x + Math.cos(spAng) * bodyR * 0.7) : sg.x;
+        const by = isPerchPose ? (sg.y + Math.sin(spAng) * bodyR * 0.7) : sg.y;
+        ctx.beginPath(); ctx.arc(bx, by, 1.3 * scale, 0, Math.PI * 2); ctx.fillStyle = '#FAF089'; ctx.fill();
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(spAng) * sl, by + Math.sin(spAng) * sl);
+        ctx.strokeStyle = 'rgba(250, 240, 137, 0.92)'; ctx.lineWidth = 1.4 * scale; ctx.stroke();
       }
       ctx.restore();
     }
@@ -2673,12 +2782,18 @@ ctx.strokeStyle = p > 0.3 ? '#E2E8F0' : '#ECC94B'; ctx.lineWidth = lerp(1.4 * sc
     }
 
     sides.forEach(side => {
-      const str = state === 'sleeping' ? -0.35 : Math.sin(tick * 1.35 + (side === 1 ? Math.PI * 1.5 : Math.PI * 0.5)) * 0.45 * (1 - p);
+      const isPerchCrawlBack = state === 'perching' && Date.now() < perchEnd - 8000;
+      const str = (state === 'sleeping' || (state === 'perching' && !isPerchCrawlBack)) ? -0.35 : Math.sin(tick * (isPerchCrawlBack ? 2.2 : 1.35) + (side === 1 ? Math.PI * 1.5 : Math.PI * 0.5)) * 0.45 * (1 - p);
       const sx = lerp(bAnc.x, cx + side * 30 * s, p), sy = lerp(bAnc.y, cy - 44 * s, p);
-      const dHip = bAnc.angle + side * Math.PI * 0.55 + str * 0.5, dKx = bAnc.x + Math.cos(dHip) * 10 * scale, dKy = bAnc.y + Math.sin(dHip) * 10 * scale;
+      const isPerchB = state === 'perching' && p < 0.05;
+      const isFarB = isPerchB && (side * perchDir < 0);
+      const bLen = 10 * scale * (isPerchB ? (isFarB ? 0.42 : 0.54) : 1);
+      const dHip = isPerchB ? (Math.PI * 0.5 + (isFarB ? -0.25 : 0.25) + str * 0.35) : (bAnc.angle + side * Math.PI * 0.55 + str * 0.5);
+      const dKx = bAnc.x + Math.cos(dHip) * bLen, dKy = bAnc.y + Math.sin(dHip) * bLen;
       const ex = lerp(dKx, cx + side * 36 * s, p), ey = lerp(dKy, cy - 16 * s, p);
-      const dShin = bAnc.angle + Math.PI + side * 0.45 + str * 0.4;
-      const hx = lerp(dKx + Math.cos(dShin) * 10 * scale, cx + side * 8 * s, p), hy = lerp(dKy + Math.sin(dShin) * 10 * scale, cy - 6 * s, p);
+      const dShin = isPerchB ? (Math.PI * 0.5 + str * 0.25) : (bAnc.angle + Math.PI + side * 0.45 + str * 0.4);
+      const hx = lerp(dKx + Math.cos(dShin) * bLen, cx + side * 8 * s, p), hy = lerp(dKy + Math.sin(dShin) * bLen, cy - 6 * s, p);
+
 
       ctx.save();
       ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.lineTo(hx, hy);
@@ -2705,13 +2820,16 @@ ctx.strokeStyle = p > 0.3 ? '#E2E8F0' : '#ECC94B'; ctx.lineWidth = lerp(1.4 * sc
 
     if (p < 0.65) {
       ctx.save(); ctx.globalAlpha = 1 - p / 0.65;
-      Array.of(-0.32, 0, 0.32).forEach((sp, i) => {
-        const len = (i === 1 ? 26 : 19) * scale * (1 - p * 0.4), wv = Math.sin(tick * 1.6 - i * 0.6) * (state === 'sleeping' ? 0.06 : 0.28) * (1 - p);
+      const tailAngles = (state === 'perching' && p < 0.05)
+        ? Array.of(-0.42 * perchDir, -0.15 * perchDir, 0.05 * perchDir)
+        : Array.of(-0.32, 0, 0.32);
+      tailAngles.forEach((sp, i) => {
+        const wagAmp = (state === 'sleeping' || (state === 'perching' && !perchWag)) ? 0.05 : (state === 'perching' ? 0.36 : 0.28);
+        const len = (i === 1 ? 26 : 19) * scale * (1 - p * 0.4), wv = Math.sin(tick * 1.6 - i * 0.6) * wagAmp * (1 - p);
         const ta = tail.angle + Math.PI + sp * (1 - p) + wv, ex = tail.x + Math.cos(ta) * len, ey = tail.y + Math.sin(ta) * len;
         ctx.beginPath(); ctx.moveTo(tail.x, tail.y);
         ctx.quadraticCurveTo(tail.x + Math.cos(tail.angle + Math.PI + sp * 0.5) * len * 0.55, tail.y + Math.sin(tail.angle + Math.PI + sp * 0.5) * len * 0.55, ex, ey);
-
-  ctx.lineWidth = (i === 1 ? 3.8 : 2.4) * scale; ctx.lineCap = 'round';
+        ctx.lineWidth = (i === 1 ? 3.8 : 2.4) * scale; ctx.lineCap = 'round';
         ctx.strokeStyle = mkGrad(tail.x, tail.y, ex, ey, Array.of(Array.of(0, 'rgba(206,74,126,0.9)'), Array.of(0.5, 'rgba(236,201,75,0.7)'), Array.of(1, 'rgba(255,255,255,0)'))); ctx.stroke();
       });
       ctx.restore();
@@ -2727,7 +2845,8 @@ ctx.strokeStyle = p > 0.3 ? '#E2E8F0' : '#ECC94B'; ctx.lineWidth = lerp(1.4 * sc
       poly(Array.of(Array.of(0, 7 * s), Array.of(8.5 * s, 7 * s), Array.of(6.5 * s, 108 * s), Array.of(0, 108 * s)), '#94A3B8');
       ctx.beginPath(); ctx.moveTo(0, 10 * s); ctx.lineTo(0, 104 * s); ctx.strokeStyle = '#7F1D1D'; ctx.lineWidth = 2.2 * s; ctx.stroke();
       poly(Array.of(Array.of(0, 102 * s), Array.of(0, 152 * s), Array.of(-16 * s, 126 * s)), '#FFF');
-      poly(Array.of(Array.of(0, 102 * s), Array.of(16 * s, 126 * s), Array.of(0, 152 * s)), '#94A3B8');
+
+ poly(Array.of(Array.of(0, 102 * s), Array.of(16 * s, 126 * s), Array.of(0, 152 * s)), '#94A3B8');
       poly(Array.of(Array.of(0, 110 * s), Array.of(9 * s, 126 * s), Array.of(0, 144 * s), Array.of(-9 * s, 126 * s)), redVelvet(-9 * s, 110 * s, 9 * s, 144 * s), '#FFF', s);
       ctx.restore();
     }
@@ -2739,8 +2858,8 @@ ctx.strokeStyle = p > 0.3 ? '#E2E8F0' : '#ECC94B'; ctx.lineWidth = lerp(1.4 * sc
         ctx.strokeStyle = 'rgba(214,158,46,0.9)'; ctx.lineWidth = 1.3 * scale; ctx.lineCap = 'round'; ctx.stroke();
       });
       ctx.translate(head.x, head.y); ctx.rotate(head.angle);
-      // Giữ mang cố định mượt mà (đã bỏ hiệu ứng vẫy mang & vẫy sừng khi bơi)
       sides.forEach(side => {
+        if (state === 'perching' && p < 0.05 && side * perchDir > 0) return;
         ctx.beginPath(); ctx.moveTo(-2 * scale, side * 4 * scale);
         ctx.quadraticCurveTo(-8 * scale, side * 12 * scale, -13 * scale, side * 7 * scale);
         ctx.quadraticCurveTo(-8 * scale, side * 5 * scale, -4 * scale, side * 2 * scale);
@@ -2749,12 +2868,16 @@ ctx.strokeStyle = p > 0.3 ? '#E2E8F0' : '#ECC94B'; ctx.lineWidth = lerp(1.4 * sc
       poly(Array.of(Array.of(14 * scale, -2.5 * scale), Array.of(14 * scale, 2.5 * scale), Array.of(4 * scale, 6.2 * scale), Array.of(-5 * scale, 5.2 * scale), Array.of(-5 * scale, -5.2 * scale), Array.of(4 * scale, -6.2 * scale)), '#9B2352');
       ctx.beginPath(); ctx.moveTo(2 * scale, 0); ctx.lineTo(13 * scale, 0); ctx.strokeStyle = '#ECC94B'; ctx.lineWidth = 1.4 * scale; ctx.stroke();
       sides.forEach(side => {
+        if (state === 'perching' && p < 0.05 && side * perchDir > 0) return;
         ctx.strokeStyle = isHoverHorn ? '#FAF089' : '#ECC94B'; ctx.lineWidth = (isHoverHorn ? 2.4 : 1.9) * scale; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(-2 * scale, side * 4 * scale); ctx.lineTo(-15 * scale, side * 10 * scale);
         ctx.moveTo(-8 * scale, side * 6.8 * scale); ctx.lineTo(-11 * scale, side * 12.5 * scale); ctx.stroke();
         ctx.beginPath();
         if (state === 'sleeping') { ctx.arc(3 * scale, side * 3.8 * scale, 1.8 * scale, -0.7, 0.7); ctx.strokeStyle = '#FAF089'; ctx.lineWidth = 1.2 * scale; ctx.stroke(); }
-        else { ctx.arc(3 * scale, side * 3.8 * scale, 1.8 * scale, 0, Math.PI * 2); ctx.fillStyle = '#48BB78'; ctx.fill(); }
+        else {
+          ctx.arc(3 * scale, side * 3.8 * scale, 1.8 * scale, 0, Math.PI * 2); ctx.fillStyle = '#48BB78'; ctx.fill();
+          ctx.beginPath(); ctx.arc(3.5 * scale, side * 3.3 * scale, 0.6 * scale, 0, Math.PI * 2); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+        }
       });
       ctx.restore();
     }
@@ -2894,7 +3017,7 @@ ctx.strokeStyle = p > 0.3 ? '#E2E8F0' : '#ECC94B'; ctx.lineWidth = lerp(1.4 * sc
         const rot = tick * 0.25;
         const inner = new Array();
         for (let i = 0; i < 6; i++) {
-const a = rot + (i * Math.PI) / 3;
+          const a = rot + (i * Math.PI) / 3;
           inner.push(Array.of(Math.cos(a) * r * 0.46, Math.sin(a) * r * 0.46));
         }
         const outer = new Array();
@@ -2903,7 +3026,6 @@ const a = rot + (i * Math.PI) / 3;
           outer.push(Array.of(Math.cos(a) * r * 0.94, Math.sin(a) * r * 0.94));
         }
 
-        // Mặt lục giác trung tâm & mặt vát bắt sáng
         ctx.beginPath();
         inner.forEach((pt, i) => i ? ctx.lineTo(gx + pt.at(0), gy + pt.at(1)) : ctx.moveTo(gx + pt.at(0), gy + pt.at(1)));
         ctx.closePath();
@@ -2911,7 +3033,8 @@ const a = rot + (i * Math.PI) / 3;
         ctx.fill();
 
         ctx.beginPath();
-        ctx.moveTo(gx + inner.at(0).at(0), gy + inner.at(0).at(1));
+
+ctx.moveTo(gx + inner.at(0).at(0), gy + inner.at(0).at(1));
         ctx.lineTo(gx + outer.at(0).at(0), gy + outer.at(0).at(1));
         ctx.lineTo(gx + outer.at(1).at(0), gy + outer.at(1).at(1));
         ctx.lineTo(gx + inner.at(1).at(0), gy + inner.at(1).at(1));
@@ -2919,7 +3042,6 @@ const a = rot + (i * Math.PI) / 3;
         ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
         ctx.fill();
 
-        // Đường cạnh cắt đa diện pha lê
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.68)';
         ctx.lineWidth = 1.05 * scale;
         ctx.beginPath();
@@ -2938,13 +3060,11 @@ const a = rot + (i * Math.PI) / 3;
         }
         ctx.stroke();
 
-        // Đốm phản chiếu ánh sáng bóng
         ctx.beginPath();
         ctx.ellipse(gx - r * 0.34, gy - r * 0.36, r * 0.28, r * 0.13, -Math.PI / 4, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
         ctx.fill();
 
-        // Tia lóe sáng 4 cánh tại các đỉnh pha lê
         inner.forEach((pt, idx) => {
           const sx = gx + pt.at(0), sy = gy + pt.at(1);
           const pulse = 0.65 + 0.35 * Math.sin(tick * 2.6 + idx * 1.4);
@@ -2969,7 +3089,6 @@ const a = rot + (i * Math.PI) / 3;
         ctx.strokeStyle = 'rgba(224, 242, 254, 0.92)'; ctx.lineWidth = 1.6 * scale; ctx.stroke();
 
       } else if (glassBall.style === 'soccer') {
-        // Quả cầu pha lê bóng đá "VIỆT NAM VÔ ĐỊCH" lung linh huyền ảo
         const outerAura = ctx.createRadialGradient(gx, gy, r * 0.45, gx, gy, r * 1.48);
         outerAura.addColorStop(0, 'rgba(250, 204, 21, 0.34)');
         outerAura.addColorStop(0.55, 'rgba(225, 29, 72, 0.22)');
@@ -2980,7 +3099,6 @@ const a = rot + (i * Math.PI) / 3;
         ctx.save();
         ctx.beginPath(); ctx.arc(gx, gy, r, 0, Math.PI * 2); ctx.clip();
 
-        // Nền pha lê ánh đỏ ruby & vàng kim sâu thẳm
         const orbBg = ctx.createRadialGradient(gx - r * 0.28, gy - r * 0.28, r * 0.06, gx, gy, r);
         orbBg.addColorStop(0, 'rgba(255, 251, 235, 0.88)');
         orbBg.addColorStop(0.32, 'rgba(254, 202, 202, 0.52)');
@@ -2993,7 +3111,6 @@ const a = rot + (i * Math.PI) / 3;
         ctx.translate(gx, gy);
         ctx.rotate((glassBall.vx || 0) * 0.1 + Math.sin(tick * 0.8) * 0.05);
 
-        // Các mảng ngũ giác pha lê mờ tạo dáng trái bóng 3D
         const drawHexFacet = (fx, fy, fr, rot, fillCol) => {
           ctx.save();
           ctx.translate(fx, fy);
@@ -3019,7 +3136,6 @@ const a = rot + (i * Math.PI) / 3;
         drawHexFacet(-r * 0.52, r * 0.68, r * 0.32, 0.2, 'rgba(159, 18, 57, 0.42)');
         drawHexFacet(r * 0.52, r * 0.68, r * 0.32, -0.2, 'rgba(159, 18, 57, 0.42)');
 
-        // Đường nối chỉ bóng ánh vàng kim mảnh mai
         ctx.strokeStyle = 'rgba(253, 224, 71, 0.35)';
         ctx.lineWidth = 0.95 * scale;
         ctx.beginPath();
@@ -3029,7 +3145,6 @@ const a = rot + (i * Math.PI) / 3;
         ctx.moveTo(r * 0.58, r * 0.12); ctx.lineTo(r * 0.38, r * 0.42);
         ctx.stroke();
 
-        // Ngôi sao vàng phát sáng lấp lánh ở đỉnh cầu
         const drawGlowStar = (sx, sy, sr, rot) => {
           const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr * 1.9);
           glow.addColorStop(0, 'rgba(254, 240, 138, 0.75)');
@@ -3053,7 +3168,6 @@ const a = rot + (i * Math.PI) / 3;
         };
         drawGlowStar(0, -r * 0.58, r * 0.25, Math.sin(tick * 1.5) * 0.08);
 
-        // Bụi sao vàng bay lơ lửng bên trong quả cầu
         Array.of(
           Array.of(-0.55, -0.45), Array.of(0.55, -0.42),
           Array.of(-0.62, 0.42), Array.of(0.62, 0.42),
@@ -3066,7 +3180,6 @@ const a = rot + (i * Math.PI) / 3;
           ctx.fill();
         });
 
-        // Dòng chữ "VIỆT NAM VÔ ĐỊCH" ánh vàng kim sang trọng
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         const txtGrad = ctx.createLinearGradient(0, -r * 0.12, 0, r * 0.36);
@@ -3088,7 +3201,6 @@ const a = rot + (i * Math.PI) / 3;
 
         ctx.restore();
 
-        // Vệt bóng thủy tinh cong ở góc trên trái
         ctx.beginPath();
         ctx.ellipse(gx - r * 0.34, gy - r * 0.38, r * 0.34, r * 0.14, -Math.PI / 4, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
@@ -3096,12 +3208,10 @@ const a = rot + (i * Math.PI) / 3;
 
         ctx.restore();
 
-        // Viền pha lê ánh vàng kim
         ctx.beginPath(); ctx.arc(gx, gy, r, 0, Math.PI * 2);
         ctx.strokeStyle = 'rgba(254, 240, 138, 0.88)'; ctx.lineWidth = 1.6 * scale; ctx.stroke();
 
       } else {
-        // Quả cầu thủy tinh trơn
         const bodyGrad = ctx.createRadialGradient(gx - r * 0.3, gy - r * 0.3, r * 0.1, gx, gy, r);
         bodyGrad.addColorStop(0, 'rgba(255, 255, 255, 0.42)');
         bodyGrad.addColorStop(0.55, 'rgba(186, 230, 253, 0.25)');
@@ -3140,7 +3250,8 @@ const a = rot + (i * Math.PI) / 3;
         ctx.font = `${p.type === 'zzz' ? '600 ' : ''}${Math.round((p.type === 'heart' ? 26 : p.size) * scale)}px system-ui,sans-serif`;
         ctx.fillStyle = p.type === 'zzz' ? `rgba(179,54,101,${p.life * 0.75})` : `rgba(237,100,166,${p.life * 0.9})`;
         ctx.fillText(p.type === 'zzz' ? 'z' : '♥', p.x, p.y);
-      } else if (p.type === 'star') {
+
+ } else if (p.type === 'star') {
         const sr = (p.size + 2.5) * scale;
         ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(tick * 1.5 + p.x);
         ctx.beginPath();
@@ -3165,8 +3276,7 @@ const a = rot + (i * Math.PI) / 3;
 
     lotusPetals.forEach(pt => {
       const curve = Math.cos(pt.sway) * 0.28, w = pt.size * 0.68, h = pt.size * 1.15;
-
-const fade = state === 'to_dragon' ? clamp01(morphP * 2.5) : (morphP > 0 ? clamp01((Date.now() - morphStart) / 250) : 1);
+      const fade = state === 'to_dragon' ? clamp01(morphP * 2.5) : (morphP > 0 ? clamp01((Date.now() - morphStart) / 250) : 1);
       const depthFade = pt.depth < 0.75 ? 0.78 : 1;
       ctx.save(); ctx.globalAlpha = pt.alpha * fade * depthFade * 0.72; ctx.translate(pt.x, pt.y); ctx.rotate(pt.rot);
       ctx.scale(1, 0.42 + Math.abs(Math.sin(pt.flip)) * 0.58);
