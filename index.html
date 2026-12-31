@@ -1099,7 +1099,10 @@ function performSearch() {
         resultContainer.innerHTML = `
             <div class="results-wrapper">
                 <h2 class="results-title">${isEn ? 'Results' : 'Kết quả'}</h2>
-                <p class="showing-text" style="margin-top: 10px;">${isEn ? `${filteredNotes.length} note(s) found.` : `Có ${filteredNotes.length} ghi chú được tìm thấy.`}</p>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; margin-bottom: 12px; gap: 12px; flex-wrap: wrap;">
+                    <p class="showing-text" style="margin: 0;">${isEn ? `${filteredNotes.length} note(s) found.` : `Có ${filteredNotes.length} ghi chú được tìm thấy.`}</p>
+                    <button class="btn-export" onclick="exportTableToExcel()">${isEn ? '📄 Export to Excel' : '📄 Xuất file Excel'}</button>
+                </div>
                 <div class="table-responsive">
                     <table class="result-table" style="min-width: 780px;">
                         <thead>
@@ -1117,7 +1120,8 @@ function performSearch() {
         `;
         return;
     }
-// 3. CHẾ ĐỘ NHÓM THỰC PHẨM (SHEET 3)
+
+    // 3. CHẾ ĐỘ NHÓM THỰC PHẨM (SHEET 3)
     if (mode === 'category') {
         const isNumericCode = /^[0-9.]+$/.test(keyword);
         const hasExactCodeMatch = categoriesDatabase.some(
@@ -1131,17 +1135,8 @@ function performSearch() {
             const descViStr = item.desc_vi ? String(item.desc_vi).toLowerCase() : "";
             const descEnStr = item.desc_en ? String(item.desc_en).toLowerCase() : "";
 
-            // Nếu khớp đúng mã nhóm thực phẩm (ví dụ: 01.1) -> chỉ lấy duy nhất mã đó
-            if (hasExactCodeMatch) {
-                return catNoStr === keyword;
-            }
-
-            // Nếu người dùng gõ dạng mã số chưa hoàn chỉnh (ví dụ: 01.) -> chỉ tìm theo cột mã nhóm, không quét nhầm vào cột Mô tả
-            if (isNumericCode) {
-                return catNoStr.startsWith(keyword);
-            }
-
-            // Nếu người dùng gõ từ khóa bằng chữ (ví dụ: "sữa", "milk") -> tìm theo tên nhóm và mô tả
+            if (hasExactCodeMatch) return catNoStr === keyword;
+            if (isNumericCode) return catNoStr.startsWith(keyword);
             return catViStr.includes(keyword) || catEnStr.includes(keyword) || descViStr.includes(keyword) || descEnStr.includes(keyword);
         });
 
@@ -1170,7 +1165,10 @@ function performSearch() {
         resultContainer.innerHTML = `
             <div class="results-wrapper">
                 <h2 class="results-title">${isEn ? 'Results' : 'Kết quả'}</h2>
-                <p class="showing-text" style="margin-top: 10px;">${isEn ? `${filteredCats.length} food categor${filteredCats.length > 1 ? 'ies' : 'y'} found.` : `Có ${filteredCats.length} nhóm thực phẩm được tìm thấy.`}</p>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; margin-bottom: 12px; gap: 12px; flex-wrap: wrap;">
+                    <p class="showing-text" style="margin: 0;">${isEn ? `${filteredCats.length} food categor${filteredCats.length > 1 ? 'ies' : 'y'} found.` : `Có ${filteredCats.length} nhóm thực phẩm được tìm thấy.`}</p>
+                    <button class="btn-export" onclick="exportTableToExcel()">${isEn ? '📄 Export to Excel' : '📄 Xuất file Excel'}</button>
+                </div>
                 <div class="table-responsive">
                     <table class="result-table" style="min-width: 820px;">
                         <thead>
@@ -1189,7 +1187,7 @@ function performSearch() {
         return;
     }
 
- // 4. CHẾ ĐỘ PHỤ GIA (MẶC ĐỊNH - SHEET 1)
+    // 4. CHẾ ĐỘ PHỤ GIA (MẶC ĐỊNH - SHEET 1)
     const filteredResults = dataDatabase.filter(item => {
         const insStr = item.ins ? String(item.ins).toLowerCase() : "";
         const viNameStr = item.vietnamese_name ? String(item.vietnamese_name).toLowerCase() : "";
@@ -1220,6 +1218,21 @@ function performSearch() {
             <td class="col-catName">${displayCatName}</td>
             <td class="ml-highlight col-ml">${item.ml}</td>
             <td>${item.note}</td>
+let tableRows = "";
+    filteredResults.forEach(item => {
+        const displayFunc = isEn ? (item.function_en || item.function_vi) : item.function_vi;
+        const displayCatName = isEn ? (item.cat_name_en || item.cat_name_vi) : item.cat_name_vi;
+        const displaySource = isEn ? (item.source_en || item.source_vi) : item.source_vi;
+
+        tableRows += `<tr>
+            <td class="col-ins"><b>${item.ins}</b></td>
+            <td class="col-viName">${item.vietnamese_name}</td>
+            <td class="col-enName">${item.english_name}</td>
+            <td class="col-func">${displayFunc}</td>
+            <td class="col-catNo">${item.cat_no}</td>
+            <td class="col-catName">${displayCatName}</td>
+            <td class="ml-highlight col-ml">${item.ml}</td>
+            <td>${item.note}</td>
             <td><small style="color: #718096;">${displaySource}</small></td>
         </tr>`;
     });
@@ -1229,7 +1242,10 @@ function performSearch() {
     resultContainer.innerHTML = `
         <div class="results-wrapper">
             <h2 class="results-title">${isEn ? 'Results' : 'Kết quả'}</h2>
-            <p class="showing-text" style="margin-top: 10px;">${isEn ? `${uniqueAdditivesCount} found.` : `Có ${uniqueAdditivesCount} phụ gia được tìm thấy.`}</p>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; margin-bottom: 12px; gap: 12px; flex-wrap: wrap;">
+                <p class="showing-text" style="margin: 0;">${isEn ? `${uniqueAdditivesCount} found.` : `Có ${uniqueAdditivesCount} phụ gia được tìm thấy.`}</p>
+                <button class="btn-export" onclick="exportTableToExcel()">${isEn ? '📄 Export to Excel' : '📄 Xuất file Excel'}</button>
+            </div>
             <div class="table-responsive">
                 <table class="result-table">
                     <thead>
@@ -1249,11 +1265,6 @@ function performSearch() {
                         ${tableRows}
                     </tbody>
                 </table>
-                <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px; background: #ffffff; border-top: 1px solid #EDF2F7; font-size: 13px; color: #4A5568; gap: 15px; flex-wrap: wrap;">
-                    <div style="display: flex; gap: 10px;">
-                        <button class="btn-export" onclick="exportTableToExcel()">${isEn ? '📄 Export to Excel' : '📄 Xuất file Excel'}</button>
-                    </div>
-                </div>
             </div>
         </div>
     `;
@@ -1386,119 +1397,138 @@ function mergeTableCells() {
 }
 
     // =========================================================================
-    // 5. HÀM XUẤT FILE EXCEL SONG NGỮ: TỰ ĐỘNG DỊCH THEO GIAO DIỆN WEB
-    // =========================================================================
-        function exportTableToExcel() {
-        const keyword = insInput.value.trim().toLowerCase();
-        
-        if (keyword === "") {
-            // Tự động dịch câu thông báo cảnh báo trước khi xuất file theo ngôn ngữ
-            const alertMsg = window.currentLanguage === 'en' ? 
-                "Please search for keywords before exporting the file!" : 
-                "Vui lòng nhập từ khóa và tra cứu trước khi xuất file!";
-            alert(alertMsg);
-            return;
-        }
+// 5. HÀM XUẤT FILE EXCEL THEO NGÔN NGỮ ĐANG CHỌN (KHÔNG GỘP / KHÔNG XÓA TRÙNG)
+// =========================================================================
+function exportTableToExcel() {
+    const keyword = insInput.value.trim().toLowerCase();
+    const mode = window.currentTab || 'additive';
+    const isEn = (window.currentLanguage === 'en');
 
-        // 1. Lấy dữ liệu đã lọc sạch sẽ trong bộ nhớ
-        const exportData = dataDatabase.filter(item => 
-            item.ins.toLowerCase().startsWith(keyword) || 
-            item.vietnamese_name.toLowerCase().startsWith(keyword) ||
-            item.english_name.toLowerCase().startsWith(keyword)
-        );
+    if (keyword === "") {
+        alert(isEn ? "Please search for keywords before exporting the file!" : "Vui lòng nhập từ khóa và tra cứu trước khi xuất file!");
+        return;
+    }
 
-        if (exportData.length === 0) {
-            const noDataMsg = window.currentLanguage === 'en' ? 
-                "No appropriate data found to export!" : 
-                "Không có dữ liệu phù hợp để xuất file!";
-            alert(noDataMsg);
-            return;
-        }
-
-        // Khai báo các biến ghi nhớ dòng trên để đối chiếu dữ liệu dòng dưới
-        let lastIns = "", lastVi = "", lastEn = "", lastFunc = "", lastCatNo = "", lastMl = "";
-
-        // 2. Chuyển đổi dữ liệu và TỰ ĐỘNG XÓA CHỮ lặp thông minh kết hợp ĐỔI CỘT NGÔN NGỮ
-        const excelRows = exportData.map(item => {
-            // Bước A: Sao lưu lại giá trị thô ban đầu của dòng hiện tại để đối chiếu độc lập
-            const currentIns = item.ins;
-            const currentVi = item.vietnamese_name;
-            const currentEn = item.english_name;
-            
-            // Tự động chọn đúng cột dữ liệu _vi hoặc _en từ file Excel mới của bạn
-            const currentFunc = window.currentLanguage === "en" ? (item.function_en || item.function_vi) : item.function_vi;
-            const currentCatNo = item.cat_no;
-            const currentCatName = window.currentLanguage === "en" ? (item.cat_name_en || item.cat_name_vi) : item.cat_name_vi;
-            const currentMl = item.ml;
-            const currentSource = window.currentLanguage === "en" ? (item.source_en || item.source_vi) : item.source_vi;
-
-            // Bước B: Thiết lập giá trị hiển thị mặc định ban đầu
-            let displayIns = currentIns;
-            let displayVi = currentVi;
-            let displayEn = currentEn;
-            let displayFunc = currentFunc;
-            let displayCatNo = currentCatNo;
-            let displayCatName = currentCatName;
-            let displayMl = currentMl;
-
-            // Quy tắc 1: Xóa trùng cho 4 cột thông tin phụ gia đầu tiên
-            if (currentIns === lastIns) displayIns = ""; else lastIns = currentIns;
-            if (currentVi === lastVi) displayVi = ""; else lastVi = currentVi;
-            if (currentEn === lastEn) displayEn = ""; else lastEn = currentEn;
-            if (currentFunc === lastFunc) displayFunc = ""; else lastFunc = currentFunc;
-
-            // Quy tắc 2: Xóa trùng cột ML (Chỉ xóa nếu nội dung ML và Mã nhóm thực phẩm dòng này trùng khít dòng trên)
-            if (currentMl === lastMl && currentCatNo === lastCatNo && currentMl !== "") {
-                displayMl = "";
-            } else {
-                lastMl = currentMl;
-            }
-
-            // Quy tắc 3: Xóa trùng cho cột Mã nhóm và cột Nhóm thực phẩm (Đặt ở dưới cùng để không làm nhiễu Quy tắc 2)
-            if (currentCatNo === lastCatNo && currentCatNo !== "") {
-                displayCatNo = "";
-                displayCatName = "";
-            } else {
-                lastCatNo = currentCatNo;
-            }
-
-            // Trả về tiêu đề hàng tiếng Anh hoặc tiếng Việt chuẩn chỉnh đồng bộ theo nút bấm
-            if (window.currentLanguage === "en") {
-                return {
-                    "INS": displayIns,
-                    "Additive Name (Vietnamese)": displayVi,
-                    "Additive Name (English)": displayEn,
-                    "Functional Class": displayFunc,
-                    "Food Cat. No.": displayCatNo,
-                    "Food Category": displayCatName,
-                    "ML": displayMl, 
-                    "Notes": item.note,
-                    "Source": currentSource
-                };
-            } else {
-                return {
-                    "INS": displayIns,
-                    "Tên phụ gia Tiếng Việt": displayVi,
-                    "Tên phụ gia Tiếng Anh": displayEn,
-                    "Chức năng": displayFunc,
-                    "Mã nhóm thực phẩm": displayCatNo,
-                    "Nhóm thực phẩm": displayCatName,
-                    "ML": displayMl,
-                    "Ghi chú": item.note,
-                    "Nguồn": currentSource
-                };
-            }
+    // --- 1. XUẤT FILE CHO TAB GHI CHÚ ---
+    if (mode === 'note') {
+        const filteredNotes = notesDatabase.filter(item => {
+            const codeStr = item.note_code ? String(item.note_code).toLowerCase() : "";
+            const viStr = item.note_vi ? String(item.note_vi).toLowerCase() : "";
+            const enStr = item.note_en ? String(item.note_en).toLowerCase() : "";
+            const srcStr = item.source ? String(item.source).toLowerCase() : "";
+            return codeStr === keyword || codeStr.startsWith(keyword) || viStr.includes(keyword) || enStr.includes(keyword) || srcStr.includes(keyword);
         });
 
-        // 3. Đóng gói dữ liệu phẳng thành Workbook Excel sạch sẽ
-        const worksheet = XLSX.utils.json_to_sheet(excelRows);
+        if (filteredNotes.length === 0) {
+            alert(isEn ? "No appropriate data found to export!" : "Không có dữ liệu phù hợp để xuất file!");
+            return;
+        }
+
+        filteredNotes.sort((a, b) => a.note_code.localeCompare(b.note_code, undefined, { numeric: true, sensitivity: 'base' }));
+
+        const noteExcelRows = filteredNotes.map(item => isEn ? {
+            "Notes": item.note_code,
+            "Note text": item.note_en,
+            "Giải thích ghi chú": item.note_vi,
+            "Source": item.source
+        } : {
+            "Ghi chú": item.note_code,
+            "Note text": item.note_en,
+            "Giải thích ghi chú": item.note_vi,
+            "Nguồn": item.source
+        });
+
+        const worksheet = XLSX.utils.json_to_sheet(noteExcelRows);
         const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, "KetQuaTraCuu");
-        
-        // 4. Tự động đổi tên file tải về linh hoạt theo ngôn ngữ
-        const targetFileName = window.currentLanguage === "en" ? "Food_Additives_Search_Results.xlsx" : "Ket_Qua_Tra_Cuu_Phu_Gia.xlsx";
-        XLSX.writeFile(workbook, targetFileName);
+        XLSX.utils.book_append_sheet(workbook, worksheet, "GhiChu");
+        XLSX.writeFile(workbook, isEn ? "Food_Additives_Notes.xlsx" : "Ket_Qua_Tra_Cuu_Ghi_Chu.xlsx");
+        return;
     }
+
+    // --- 2. XUẤT FILE CHO TAB NHÓM THỰC PHẨM ---
+    if (mode === 'category') {
+        const isNumericCode = /^[0-9.]+$/.test(keyword);
+        const hasExactCodeMatch = categoriesDatabase.some(
+            item => (item.cat_no ? String(item.cat_no).trim().toLowerCase() : "") === keyword
+        );
+
+        const filteredCats = categoriesDatabase.filter(item => {
+            const catNoStr = item.cat_no ? String(item.cat_no).trim().toLowerCase() : "";
+            const catViStr = item.cat_name_vi ? String(item.cat_name_vi).toLowerCase() : "";
+            const catEnStr = item.cat_name_en ? String(item.cat_name_en).toLowerCase() : "";
+            const descViStr = item.desc_vi ? String(item.desc_vi).toLowerCase() : "";
+            const descEnStr = item.desc_en ? String(item.desc_en).toLowerCase() : "";
+
+            if (hasExactCodeMatch) return catNoStr === keyword;
+            if (isNumericCode) return catNoStr.startsWith(keyword);
+            return catViStr.includes(keyword) || catEnStr.includes(keyword) || descViStr.includes(keyword) || descEnStr.includes(keyword);
+        });
+
+        if (filteredCats.length === 0) {
+            alert(isEn ? "No appropriate data found to export!" : "Không có dữ liệu phù hợp để xuất file!");
+            return;
+        }
+
+        filteredCats.sort((a, b) => a.cat_no.localeCompare(b.cat_no, undefined, { numeric: true, sensitivity: 'base' }));
+
+        const catExcelRows = filteredCats.map(item => isEn ? {
+            "Food Cat. No.": item.cat_no,
+            "Food Category": item.cat_name_en || item.cat_name_vi,
+            "Descriptors": item.desc_en || item.desc_vi,
+            "Source": item.source_en || item.source_vi
+        } : {
+            "Mã nhóm thực phẩm": item.cat_no,
+            "Nhóm thực phẩm": item.cat_name_vi || item.cat_name_en,
+            "Mô tả": item.desc_vi || item.desc_en,
+            "Nguồn": item.source_vi || item.source_en
+        });
+
+        const worksheet = XLSX.utils.json_to_sheet(catExcelRows);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "NhomThucPham");
+        XLSX.writeFile(workbook, isEn ? "Food_Categories_Search_Results.xlsx" : "Ket_Qua_Tra_Cuu_Nhom_Thuc_Pham.xlsx");
+        return;
+    }
+
+    // --- 3. XUẤT FILE CHO TAB PHỤ GIA (ĐIỀN ĐẦY ĐỦ TỪNG DÒNG, KHÔNG XÓA TRÙNG) ---
+    const exportData = dataDatabase.filter(item => 
+        item.ins.toLowerCase().startsWith(keyword) || 
+        item.vietnamese_name.toLowerCase().startsWith(keyword) ||
+        item.english_name.toLowerCase().startsWith(keyword)
+    );
+
+    if (exportData.length === 0) {
+        alert(isEn ? "No appropriate data found to export!" : "Không có dữ liệu phù hợp để xuất file!");
+        return;
+    }
+
+    const excelRows = exportData.map(item => isEn ? {
+        "INS": item.ins,
+        "Additive Name (Vietnamese)": item.vietnamese_name,
+        "Additive Name (English)": item.english_name,
+        "Functional Class": item.function_en || item.function_vi,
+        "Food Cat. No.": item.cat_no,
+        "Food Category": item.cat_name_en || item.cat_name_vi,
+        "ML": item.ml, 
+        "Notes": item.note,
+        "Source": item.source_en || item.source_vi
+    } : {
+        "INS": item.ins,
+        "Tên phụ gia Tiếng Việt": item.vietnamese_name,
+        "Tên phụ gia Tiếng Anh": item.english_name,
+        "Chức năng": item.function_vi || item.function_en,
+        "Mã nhóm thực phẩm": item.cat_no,
+        "Nhóm thực phẩm": item.cat_name_vi || item.cat_name_en,
+        "ML": item.ml,
+        "Ghi chú": item.note,
+        "Nguồn": item.source_vi || item.source_en
+    });
+
+    const worksheet = XLSX.utils.json_to_sheet(excelRows);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "KetQuaTraCuu");
+    XLSX.writeFile(workbook, isEn ? "Food_Additives_Search_Results.xlsx" : "Ket_Qua_Tra_Cuu_Phu_Gia.xlsx");
+}
 
  // =========================================================================
  // 6. GẮN CÁC SỰ KIỆN LẮNG NGHE TƯƠNG TÁC CHUỘT VÀ PHÍM ENTER TỪ NGƯỜI DÙNG
