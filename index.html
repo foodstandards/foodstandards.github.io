@@ -2969,39 +2969,74 @@ const a = rot + (i * Math.PI) / 3;
         ctx.strokeStyle = 'rgba(224, 242, 254, 0.92)'; ctx.lineWidth = 1.6 * scale; ctx.stroke();
 
       } else if (glassBall.style === 'soccer') {
-        // Quả bóng đá "VIỆT NAM VÔ ĐỊCH"
+        // Quả cầu pha lê bóng đá "VIỆT NAM VÔ ĐỊCH" lung linh huyền ảo
+        const outerAura = ctx.createRadialGradient(gx, gy, r * 0.45, gx, gy, r * 1.48);
+        outerAura.addColorStop(0, 'rgba(250, 204, 21, 0.34)');
+        outerAura.addColorStop(0.55, 'rgba(225, 29, 72, 0.22)');
+        outerAura.addColorStop(1, 'rgba(250, 204, 21, 0)');
+        ctx.beginPath(); ctx.arc(gx, gy, r * 1.48, 0, Math.PI * 2);
+        ctx.fillStyle = outerAura; ctx.fill();
+
         ctx.save();
         ctx.beginPath(); ctx.arc(gx, gy, r, 0, Math.PI * 2); ctx.clip();
 
-        const ballBg = ctx.createRadialGradient(gx - r * 0.3, gy - r * 0.3, r * 0.1, gx, gy, r);
-        ballBg.addColorStop(0, '#FFFFFF');
-        ballBg.addColorStop(0.72, '#F1F5F9');
-        ballBg.addColorStop(1, '#94A3B8');
-        ctx.fillStyle = ballBg;
+        // Nền pha lê ánh đỏ ruby & vàng kim sâu thẳm
+        const orbBg = ctx.createRadialGradient(gx - r * 0.28, gy - r * 0.28, r * 0.06, gx, gy, r);
+        orbBg.addColorStop(0, 'rgba(255, 251, 235, 0.88)');
+        orbBg.addColorStop(0.32, 'rgba(254, 202, 202, 0.52)');
+        orbBg.addColorStop(0.72, 'rgba(190, 18, 60, 0.68)');
+        orbBg.addColorStop(1, 'rgba(136, 19, 55, 0.88)');
+        ctx.fillStyle = orbBg;
         ctx.fillRect(gx - r, gy - r, r * 2, r * 2);
 
+        ctx.save();
         ctx.translate(gx, gy);
-        ctx.rotate((glassBall.vx || 0) * 0.12 + Math.sin(tick * 0.8) * 0.06);
+        ctx.rotate((glassBall.vx || 0) * 0.1 + Math.sin(tick * 0.8) * 0.05);
 
-        const drawRedPatch = (py, rx, ry) => {
+        // Các mảng ngũ giác pha lê mờ tạo dáng trái bóng 3D
+        const drawHexFacet = (fx, fy, fr, rot, fillCol) => {
+          ctx.save();
+          ctx.translate(fx, fy);
+          ctx.rotate(rot);
           ctx.beginPath();
-          ctx.ellipse(0, py, rx, ry, 0, 0, Math.PI * 2);
-          ctx.fillStyle = '#DC2626';
+          for (let i = 0; i < 5; i++) {
+            const a = (i * Math.PI * 2) / 5 - Math.PI / 2;
+            const px = Math.cos(a) * fr, py = Math.sin(a) * fr;
+            i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fillStyle = fillCol;
           ctx.fill();
-          ctx.strokeStyle = '#991B1B';
-          ctx.lineWidth = 1.1 * scale;
+          ctx.strokeStyle = 'rgba(254, 240, 138, 0.42)';
+          ctx.lineWidth = 0.9 * scale;
           ctx.stroke();
+          ctx.restore();
         };
-        drawRedPatch(-r * 0.68, r * 0.68, r * 0.36);
-        drawRedPatch(r * 0.72, r * 0.62, r * 0.32);
 
+        drawHexFacet(0, -r * 0.68, r * 0.34, 0, 'rgba(159, 18, 57, 0.45)');
+        drawHexFacet(-r * 0.76, -r * 0.18, r * 0.32, 0.35, 'rgba(159, 18, 57, 0.38)');
+        drawHexFacet(r * 0.76, -r * 0.18, r * 0.32, -0.35, 'rgba(159, 18, 57, 0.38)');
+        drawHexFacet(-r * 0.52, r * 0.68, r * 0.32, 0.2, 'rgba(159, 18, 57, 0.42)');
+        drawHexFacet(r * 0.52, r * 0.68, r * 0.32, -0.2, 'rgba(159, 18, 57, 0.42)');
+
+        // Đường nối chỉ bóng ánh vàng kim mảnh mai
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.35)';
+        ctx.lineWidth = 0.95 * scale;
         ctx.beginPath();
-        ctx.arc(-r * 0.96, 0, r * 0.36, 0, Math.PI * 2);
-        ctx.arc(r * 0.96, 0, r * 0.36, 0, Math.PI * 2);
-        ctx.fillStyle = '#DC2626';
-        ctx.fill();
+        ctx.moveTo(0, -r * 0.34); ctx.lineTo(-r * 0.48, -r * 0.12);
+        ctx.moveTo(0, -r * 0.34); ctx.lineTo(r * 0.48, -r * 0.12);
+        ctx.moveTo(-r * 0.58, r * 0.12); ctx.lineTo(-r * 0.38, r * 0.42);
+        ctx.moveTo(r * 0.58, r * 0.12); ctx.lineTo(r * 0.38, r * 0.42);
+        ctx.stroke();
 
-        const drawStar = (sx, sy, sr, rot = 0) => {
+        // Ngôi sao vàng phát sáng lấp lánh ở đỉnh cầu
+        const drawGlowStar = (sx, sy, sr, rot) => {
+          const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr * 1.9);
+          glow.addColorStop(0, 'rgba(254, 240, 138, 0.75)');
+          glow.addColorStop(1, 'rgba(254, 240, 138, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath(); ctx.arc(sx, sy, sr * 1.9, 0, Math.PI * 2); ctx.fill();
+
           ctx.save();
           ctx.translate(sx, sy);
           ctx.rotate(rot);
@@ -3012,44 +3047,58 @@ const a = rot + (i * Math.PI) / 3;
             i === 0 ? ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad) : ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
           }
           ctx.closePath();
-          ctx.fillStyle = '#FACC15';
+          ctx.fillStyle = '#FEF08A';
           ctx.fill();
           ctx.restore();
         };
-        drawStar(-r * 0.12, -r * 0.72, r * 0.24, -0.15);
-        drawStar(r * 0.08, r * 0.78, r * 0.2, 0.2);
+        drawGlowStar(0, -r * 0.58, r * 0.25, Math.sin(tick * 1.5) * 0.08);
 
-        ctx.strokeStyle = 'rgba(71, 85, 105, 0.32)';
-        ctx.lineWidth = 1.1 * scale;
-        ctx.beginPath();
-        ctx.moveTo(-r * 0.42, -r * 0.38); ctx.lineTo(-r * 0.36, r * 0.42);
-        ctx.moveTo(r * 0.32, -r * 0.38); ctx.lineTo(r * 0.28, r * 0.42);
-        ctx.moveTo(-r * 0.85, -r * 0.22); ctx.lineTo(r * 0.85, -r * 0.22);
-        ctx.moveTo(-r * 0.85, r * 0.34); ctx.lineTo(r * 0.85, r * 0.34);
-        ctx.stroke();
+        // Bụi sao vàng bay lơ lửng bên trong quả cầu
+        Array.of(
+          Array.of(-0.55, -0.45), Array.of(0.55, -0.42),
+          Array.of(-0.62, 0.42), Array.of(0.62, 0.42),
+          Array.of(0, 0.55), Array.of(-0.28, -0.32), Array.of(0.32, -0.3)
+        ).forEach((sp, idx) => {
+          const tw = 0.45 + 0.55 * Math.sin(tick * 2.4 + idx * 1.3);
+          ctx.beginPath();
+          ctx.arc(sp.at(0) * r, sp.at(1) * r + Math.sin(tick + idx) * 1.5, (0.9 + (idx % 2) * 0.5) * scale, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(254, 249, 195, ${tw})`;
+          ctx.fill();
+        });
 
-        ctx.fillStyle = '#DC2626';
+        // Dòng chữ "VIỆT NAM VÔ ĐỊCH" ánh vàng kim sang trọng
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = `800 ${Math.max(7, Math.round(r * 0.24))}px system-ui, sans-serif`;
-        ctx.fillText('VIỆT NAM', -r * 0.18, r * 0.06);
+        const txtGrad = ctx.createLinearGradient(0, -r * 0.12, 0, r * 0.36);
+        txtGrad.addColorStop(0, '#FFFFFF');
+        txtGrad.addColorStop(0.45, '#FEF08A');
+        txtGrad.addColorStop(1, '#F59E0B');
 
-        ctx.save();
-        ctx.translate(r * 0.56, r * 0.08);
-        ctx.rotate(-0.18);
-        ctx.font = `800 ${Math.max(6, Math.round(r * 0.21))}px system-ui, sans-serif`;
-        ctx.fillText('VÔ ĐỊCH', 0, 0);
+        ctx.font = `800 ${Math.max(7.5, Math.round(r * 0.25))}px system-ui, sans-serif`;
+        ctx.lineWidth = 2.6 * scale;
+        ctx.strokeStyle = 'rgba(127, 29, 29, 0.85)';
+        ctx.strokeText('VIỆT NAM', 0, -r * 0.02);
+        ctx.fillStyle = txtGrad;
+        ctx.fillText('VIỆT NAM', 0, -r * 0.02);
+
+        ctx.font = `800 ${Math.max(7, Math.round(r * 0.23))}px system-ui, sans-serif`;
+        ctx.strokeText('VÔ ĐỊCH', 0, r * 0.26);
+        ctx.fillStyle = txtGrad;
+        ctx.fillText('VÔ ĐỊCH', 0, r * 0.26);
+
         ctx.restore();
 
+        // Vệt bóng thủy tinh cong ở góc trên trái
         ctx.beginPath();
-        ctx.ellipse(-r * 0.34, -r * 0.38, r * 0.36, r * 0.15, -Math.PI / 4, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.62)';
+        ctx.ellipse(gx - r * 0.34, gy - r * 0.38, r * 0.34, r * 0.14, -Math.PI / 4, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
         ctx.fill();
 
         ctx.restore();
 
+        // Viền pha lê ánh vàng kim
         ctx.beginPath(); ctx.arc(gx, gy, r, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.75)'; ctx.lineWidth = 1.4 * scale; ctx.stroke();
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.88)'; ctx.lineWidth = 1.6 * scale; ctx.stroke();
 
       } else {
         // Quả cầu thủy tinh trơn
