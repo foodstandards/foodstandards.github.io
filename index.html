@@ -874,7 +874,8 @@
                             note_code: item["Notes"] !== undefined ? String(item["Notes"]).trim() : "",
                             note_en: item["Note text"] !== undefined ? String(item["Note text"]).trim() : "",
                             note_vi: item["Giải thích ghi chú"] !== undefined ? String(item["Giải thích ghi chú"]).trim() : "",
-                            source: item["Source"] !== undefined ? String(item["Source"]).trim() : ""
+                            source_en: item["Source"] !== undefined ? String(item["Source"]).trim() : "",
+                            source_vi: item["Nguồn"] !== undefined ? String(item["Nguồn"]).trim() : ""
                         };
                     }).filter(n => n.note_code !== "");
 
@@ -962,15 +963,16 @@ if (insInput && suggestionsBox) {
                 }
             });
         } 
-        // THẺ 2: GHI CHÚ (Notes) - Chỉ gợi ý Mã ghi chú (Notes) và Nguồn (Source)
+        // THẺ 2: GHI CHÚ (Notes) - Chỉ gợi ý Mã ghi chú (Notes) và Nguồn theo ngôn ngữ
         else if (mode === 'note' && typeof notesDatabase !== 'undefined') {
             notesDatabase.forEach(item => {
                 const nCode = item.note_code ? String(item.note_code).trim() : "";
-                const nSource = item.source ? String(item.source).trim() : "";
+                const nSource = isEn 
+                    ? (item.source_en || item.source_vi || "") 
+                    : (item.source_vi || item.source_en || "");
 
                 if (!nCode) return;
 
-                // Chỉ lọc theo Mã ghi chú (Notes) hoặc Nguồn (Source)
                 const matchCode = nCode.toLowerCase().startsWith(query);
                 const matchSource = nSource.toLowerCase().includes(query);
 
@@ -1070,12 +1072,26 @@ function performSearch() {
 
     // 2. CHẾ ĐỘ GHI CHÚ (SHEET 2)
     if (mode === 'note') {
+        const isNumericNote = /^[0-9]+$/.test(keyword);
+        const hasExactNoteMatch = notesDatabase.some(
+            item => (item.note_code ? String(item.note_code).trim().toLowerCase() : "") === keyword
+        );
+
         const filteredNotes = notesDatabase.filter(item => {
-            const codeStr = item.note_code ? String(item.note_code).toLowerCase() : "";
+            const codeStr = item.note_code ? String(item.note_code).trim().toLowerCase() : "";
             const viStr = item.note_vi ? String(item.note_vi).toLowerCase() : "";
             const enStr = item.note_en ? String(item.note_en).toLowerCase() : "";
-            const srcStr = item.source ? String(item.source).toLowerCase() : "";
-            return codeStr === keyword || codeStr.startsWith(keyword) || viStr.includes(keyword) || enStr.includes(keyword) || srcStr.includes(keyword);
+            const srcViStr = item.source_vi ? String(item.source_vi).toLowerCase() : "";
+            const srcEnStr = item.source_en ? String(item.source_en).toLowerCase() : "";
+
+            // Nếu khớp đúng mã ghi chú (ví dụ: 1) -> chỉ lấy duy nhất ghi chú số 1
+            if (hasExactNoteMatch) return codeStr === keyword;
+
+            // Nếu gõ số chưa khớp mã nào -> chỉ dò theo mã ghi chú
+            if (isNumericNote) return codeStr.startsWith(keyword);
+
+            // Nếu gõ từ khóa bằng chữ -> tìm trong nội dung hoặc nguồn
+            return viStr.includes(keyword) || enStr.includes(keyword) || srcViStr.includes(keyword) || srcEnStr.includes(keyword);
         });
 
         if (filteredNotes.length === 0) {
@@ -1088,13 +1104,17 @@ function performSearch() {
 
         let noteRows = "";
         filteredNotes.forEach(item => {
+            const displayNoteContent = isEn ? (item.note_en || item.note_vi) : (item.note_vi || item.note_en);
+            const displayNoteSource = isEn ? (item.source_en || item.source_vi) : (item.source_vi || item.source_en);
+
             noteRows += `<tr>
                 <td style="width: 90px;"><b>${item.note_code}</b></td>
-                <td>${item.note_en}</td>
-                <td>${item.note_vi}</td>
-                <td style="width: 210px;"><small style="color: #718096;">${item.source}</small></td>
+                <td>${displayNoteContent}</td>
+                <td style="width: 240px;"><small style="color: #718096;">${displayNoteSource}</small></td>
             </tr>`;
         });
+
+        const noteTextHeader = isEn ? "Note text" : "Giải thích ghi chú";
 
         resultContainer.innerHTML = `
             <div class="results-wrapper">
@@ -1104,13 +1124,12 @@ function performSearch() {
                     <button class="btn-export" onclick="exportTableToExcel()">${isEn ? '📄 Export to Excel' : '📄 Xuất file Excel'}</button>
                 </div>
                 <div class="table-responsive">
-                    <table class="result-table" style="min-width: 780px;">
+                    <table class="result-table" style="min-width: 720px;">
                         <thead>
                             <tr>
                                 <th style="width: 90px;">${isEn ? 'Notes' : 'Ghi chú'}</th>
-                                <th>Note text</th>
-                                <th>Giải thích ghi chú</th>
-                                <th style="width: 210px;">${isEn ? 'Source' : 'Nguồn'}</th>
+                                <th>${noteTextHeader}</th>
+                                <th style="width: 240px;">${isEn ? 'Source' : 'Nguồn'}</th>
                             </tr>
                         </thead>
                         <tbody>${noteRows}</tbody>
@@ -1396,12 +1415,21 @@ function exportTableToExcel() {
 
     // --- 1. XUẤT FILE CHO TAB GHI CHÚ ---
     if (mode === 'note') {
+        const isNumericNote = /^[0-9]+$/.test(keyword);
+        const hasExactNoteMatch = notesDatabase.some(
+            item => (item.note_code ? String(item.note_code).trim().toLowerCase() : "") === keyword
+        );
+
         const filteredNotes = notesDatabase.filter(item => {
-            const codeStr = item.note_code ? String(item.note_code).toLowerCase() : "";
+            const codeStr = item.note_code ? String(item.note_code).trim().toLowerCase() : "";
             const viStr = item.note_vi ? String(item.note_vi).toLowerCase() : "";
             const enStr = item.note_en ? String(item.note_en).toLowerCase() : "";
-            const srcStr = item.source ? String(item.source).toLowerCase() : "";
-            return codeStr === keyword || codeStr.startsWith(keyword) || viStr.includes(keyword) || enStr.includes(keyword) || srcStr.includes(keyword);
+            const srcViStr = item.source_vi ? String(item.source_vi).toLowerCase() : "";
+            const srcEnStr = item.source_en ? String(item.source_en).toLowerCase() : "";
+
+            if (hasExactNoteMatch) return codeStr === keyword;
+            if (isNumericNote) return codeStr.startsWith(keyword);
+            return viStr.includes(keyword) || enStr.includes(keyword) || srcViStr.includes(keyword) || srcEnStr.includes(keyword);
         });
 
         if (filteredNotes.length === 0) {
@@ -1413,14 +1441,12 @@ function exportTableToExcel() {
 
         const noteExcelRows = filteredNotes.map(item => isEn ? {
             "Notes": item.note_code,
-            "Note text": item.note_en,
-            "Giải thích ghi chú": item.note_vi,
-            "Source": item.source
+            "Note text": item.note_en || item.note_vi,
+            "Source": item.source_en || item.source_vi
         } : {
             "Ghi chú": item.note_code,
-            "Note text": item.note_en,
-            "Giải thích ghi chú": item.note_vi,
-            "Nguồn": item.source
+            "Giải thích ghi chú": item.note_vi || item.note_en,
+            "Nguồn": item.source_vi || item.source_en
         });
 
         const worksheet = XLSX.utils.json_to_sheet(noteExcelRows);
