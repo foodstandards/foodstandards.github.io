@@ -871,7 +871,7 @@
                         Object.keys(rawItem).forEach(k => { item[k.trim()] = rawItem[k]; });
 
                         return {
-                            note_code: item["Notes"] !== undefined ? String(item["Notes"]).trim() : "",
+                            note_code: item["Notes / References"] !== undefined ? String(item["Notes / References"]).trim() : "",
                             note_en: item["Note text"] !== undefined ? String(item["Note text"]).trim() : "",
                             note_vi: item["Giải thích ghi chú"] !== undefined ? String(item["Giải thích ghi chú"]).trim() : "",
                             source_en: item["Source"] !== undefined ? String(item["Source"]).trim() : "",
@@ -1127,7 +1127,7 @@ function performSearch() {
                     <table class="result-table" style="min-width: 720px;">
                         <thead>
                             <tr>
-                                <th style="width: 90px;">${isEn ? 'Notes' : 'Ghi chú'}</th>
+                                <th style="width: 90px;">${isEn ? 'Notes / References' : 'Ghi chú / Dẫn chiếu'}</th>
                                 <th>${noteTextHeader}</th>
                                 <th style="width: 240px;">${isEn ? 'Source' : 'Nguồn'}</th>
                             </tr>
@@ -1261,7 +1261,7 @@ function performSearch() {
                             <th>${isEn ? 'Food Cat. No.' : 'Mã nhóm thực phẩm'}</th>
                             <th>${isEn ? 'Food Category / Commodity Standard' : 'Nhóm thực phẩm / Tiêu chuẩn sản phẩm'}</th>
                             <th>ML</th>
-                            <th>${isEn ? 'Notes' : 'Ghi chú'}</th>
+                            <th>${isEn ? 'Notes / References' : 'Ghi chú / Dẫn chiếu'}</th>
                             <th>${isEn ? 'Source' : 'Nguồn'}</th>
                         </tr>
                     </thead>
@@ -1440,7 +1440,7 @@ function exportTableToExcel() {
         filteredNotes.sort((a, b) => a.note_code.localeCompare(b.note_code, undefined, { numeric: true, sensitivity: 'base' }));
 
         const noteExcelRows = filteredNotes.map(item => isEn ? {
-            "Notes": item.note_code,
+            "Notes / References": item.note_code,
             "Note text": item.note_en || item.note_vi,
             "Source": item.source_en || item.source_vi
         } : {
@@ -1521,7 +1521,7 @@ function exportTableToExcel() {
         "Food Cat. No.": item.cat_no,
         "Food Category / Commodity Standard": item.cat_name_en || item.cat_name_vi,
         "ML": item.ml, 
-        "Notes": item.note,
+        "Notes / References": item.note,
         "Source": item.source_en || item.source_vi
     } : {
         "INS": item.ins,
@@ -1591,7 +1591,7 @@ if (spanVi && spanEn) {
         const tabNote = document.getElementById('tab-btn-note');
         const tabCategory = document.getElementById('tab-btn-category');
         if (tabAdditive) tabAdditive.textContent = "Additives";
-        if (tabNote) tabNote.textContent = "Notes";
+        if (tabNote) tabNote.textContent = "Notes / References";
         if (tabCategory) tabCategory.textContent = "Food categories";
 
         // Đổi dòng chữ chỉ dẫn theo đúng tab đang chọn
