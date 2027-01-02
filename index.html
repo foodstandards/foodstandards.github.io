@@ -559,7 +559,7 @@
     <div class="search-tabs">
         <button type="button" class="tab-btn active" id="tab-btn-additive" onclick="switchTab('additive', this)">Phụ gia</button>
         <button type="button" class="tab-btn" id="tab-btn-note" onclick="switchTab('note', this)">Ghi chú</button>
-        <button type="button" class="tab-btn" id="tab-btn-category" onclick="switchTab('category', this)">Nhóm thực phẩm / Tiêu chuẩn sản phẩm</button>
+        <button type="button" class="tab-btn" id="tab-btn-category" onclick="switchTab('category', this)">Nhóm thực phẩm</button>
     </div>
 
     <div class="search-form-group" style="position: relative;">
@@ -893,8 +893,8 @@
 
                         return {
                             cat_no: (item["Mã nhóm thực phẩm"] ?? item["Food Cat. No."] ?? item.cat_no ?? "").toString().trim(),
-                            cat_name_vi: (item["Nhóm thực phẩm / Tiêu chuẩn sản phẩm"] ?? item.cat_name_vi ?? "").toString().trim(),
-                            cat_name_en: (item["Food Category / Commodity Standard"] ?? item.cat_name_en ?? "").toString().trim(),
+                            cat_name_vi: (item["Nhóm thực phẩm"] ?? item.cat_name_vi ?? "").toString().trim(),
+                            cat_name_en: (item["Food Category"] ?? item.cat_name_en ?? "").toString().trim(),
                             desc_vi: (item["Mô tả"] ?? item.desc_vi ?? "").toString().trim(),
                             desc_en: (item["Descriptors"] ?? item.desc_en ?? "").toString().trim(),
                             source_vi: (item["Nguồn"] ?? item["Source"] ?? item.source_vi ?? "").toString().trim(),
@@ -1193,7 +1193,7 @@ function performSearch() {
                         <thead>
                             <tr>
                                 <th style="width: 140px;">${isEn ? 'Food Cat. No.' : 'Mã nhóm thực phẩm'}</th>
-                                <th style="width: 240px;">${isEn ? 'Food Category / Commodity Standard' : 'Nhóm thực phẩm / Tiêu chuẩn sản phẩm'}</th>
+                                <th style="width: 240px;">${isEn ? 'Food Category' : 'Nhóm thực phẩm'}</th>
                                 <th>${isEn ? 'Descriptors' : 'Mô tả'}</th>
                                 <th style="width: 210px;">${isEn ? 'Source' : 'Nguồn'}</th>
                             </tr>
@@ -1259,7 +1259,7 @@ function performSearch() {
                             <th style="min-width: 140px;">${isEn ? 'Additive Name<br>-English' : 'Tên phụ gia<br>-Tiếng Anh'}</th>
                             <th style="min-width: 110px;">${isEn ? 'Functional Class' : 'Chức năng'}</th>
                             <th>${isEn ? 'Food Cat. No.' : 'Mã nhóm thực phẩm'}</th>
-                            <th>${isEn ? 'Food Category / Commodity Standard' : 'Nhóm thực phẩm / Tiêu chuẩn sản phẩm'}</th>
+                            <th>${isEn ? 'Food Category' : 'Nhóm thực phẩm'}</th>
                             <th>ML</th>
                             <th>${isEn ? 'Notes' : 'Ghi chú'}</th>
                             <th>${isEn ? 'Source' : 'Nguồn'}</th>
@@ -1484,12 +1484,12 @@ function exportTableToExcel() {
 
         const catExcelRows = filteredCats.map(item => isEn ? {
             "Food Cat. No.": item.cat_no,
-            "Food Category / Commodity Standard": item.cat_name_en || item.cat_name_vi,
+            "Food Category": item.cat_name_en || item.cat_name_vi,
             "Descriptors": item.desc_en || item.desc_vi,
             "Source": item.source_en || item.source_vi
         } : {
             "Mã nhóm thực phẩm": item.cat_no,
-            "Nhóm thực phẩm / Tiêu chuẩn sản phẩm": item.cat_name_vi || item.cat_name_en,
+            "Nhóm thực phẩm": item.cat_name_vi || item.cat_name_en,
             "Mô tả": item.desc_vi || item.desc_en,
             "Nguồn": item.source_vi || item.source_en
         });
@@ -1519,7 +1519,7 @@ function exportTableToExcel() {
         "Additive Name (English)": item.english_name,
         "Functional Class": item.function_en || item.function_vi,
         "Food Cat. No.": item.cat_no,
-        "Food Category / Commodity Standard": item.cat_name_en || item.cat_name_vi,
+        "Food Category": item.cat_name_en || item.cat_name_vi,
         "ML": item.ml, 
         "Notes": item.note,
         "Source": item.source_en || item.source_vi
@@ -1529,7 +1529,7 @@ function exportTableToExcel() {
         "Tên phụ gia Tiếng Anh": item.english_name,
         "Chức năng": item.function_vi || item.function_en,
         "Mã nhóm thực phẩm": item.cat_no,
-        "Nhóm thực phẩm / Tiêu chuẩn sản phẩm": item.cat_name_vi || item.cat_name_en,
+        "Nhóm thực phẩm": item.cat_name_vi || item.cat_name_en,
         "ML": item.ml,
         "Ghi chú": item.note,
         "Nguồn": item.source_vi || item.source_en
@@ -1643,7 +1643,7 @@ if (spanVi && spanEn) {
         const tabCategory = document.getElementById('tab-btn-category');
         if (tabAdditive) tabAdditive.textContent = "Phụ gia";
         if (tabNote) tabNote.textContent = "Ghi chú";
-        if (tabCategory) tabCategory.textContent = "Nhóm thực phẩm / Tiêu chuẩn sản phẩm";
+        if (tabCategory) tabCategory.textContent = "Nhóm thực phẩm";
 
         // Đổi dòng chữ chỉ dẫn theo đúng tab đang chọn
         const mode = window.currentTab || 'additive';
